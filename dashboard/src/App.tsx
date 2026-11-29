@@ -1,5 +1,6 @@
 import { Activity, Boxes, Gauge, LogOut, Network, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { singleFlightRotation } from './session';
 
 type User={id:number;name:string;email:string};
 type Role='ADMIN'|'DEVELOPER'|'API_CONSUMER';
@@ -34,6 +35,9 @@ function readSession():Session|null{try{const raw=sessionStorage.getItem(SESSION
 function writeSession(session:Session){sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));}
 async function rotateSession(current:Session):Promise<Session|null>{const response=await fetch('/api/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken:current.refreshToken})});if(!response.ok)return null;const auth=await response.json() as AuthResponse;const next={token:auth.accessToken,refreshToken:auth.refreshToken,account:auth.account};writeSession(next);return next;}
 
+// One rotation per refresh token, shared by every request that hit a 401 (see session.ts).
+const rotateSessionOnce=singleFlightRotation(rotateSession);
+
 export default function App(){
  const [session,setSession]=useState<Session|null>(()=>readSession());
  const [users,setUsers]=useState<User[]>([]),[tasks,setTasks]=useState<OrchestratorTask[]>([]),[approvals,setApprovals]=useState<Approval[]>([]);
@@ -49,7 +53,7 @@ export default function App(){
  const unreadNotifications=useMemo(()=>notifications.filter(n=>n.status==='UNREAD').length,[notifications]);
 
  const expireSession=useCallback(()=>{sessionStorage.removeItem(SESSION_KEY);setSession(null);setAuthMessage('Your session ended. Sign in again.');},[]);
- const protectedFetch=useCallback(async(url:string,init:RequestInit={})=>{if(!session)return null;const call=(token:string)=>fetch(url,{...init,headers:{...(init.headers??{}),Authorization:`Bearer ${token}`}});let response=await call(session.token);if(response.status!==401)return response;const rotated=await rotateSession(session);if(!rotated){expireSession();return null;}setSession(rotated);return call(rotated.token);},[session,expireSession]);
+ const protectedFetch=useCallback(async(url:string,init:RequestInit={})=>{if(!session)return null;const call=(token:string)=>fetch(url,{...init,headers:{...(init.headers??{}),Authorization:`Bearer ${token}`}});let response=await call(session.token);if(response.status!==401)return response;const rotated=await rotateSessionOnce(session);if(!rotated){expireSession();return null;}setSession(rotated);return call(rotated.token);},[session,expireSession]);
 
  const refresh=useCallback(async()=>{setLoading(true);try{const healthResponse=await fetch('/actuator/health');setHealth(healthResponse.ok?'online':'offline');if(!session)return;
   const urls=['/api/users','/api/orchestrator/tasks','/api/orchestrator/approvals/pending','/api/orchestrator/models/providers','/api/orchestrator/models/provider-health','/api/orchestrator/models/budgets','/api/orchestrator/models/adaptive/rate-limits','/api/orchestrator/invocations','/api/orchestrator/control/emergency-stop','/api/orchestrator/work-queue','/api/orchestrator/missions','/api/orchestrator/hosts','/api/orchestrator/github/proposals','/api/orchestrator/mcp/servers','/api/orchestrator/scheduler/workers','/api/orchestrator/scheduler/tickets/queued','/api/orchestrator/notifications','/api/orchestrator/knowledge/nodes','/api/orchestrator/voice/sessions','/api/orchestrator/career/audits','/api/orchestrator/trading/signals'];

@@ -9,7 +9,23 @@
 
 export type Rotate<S> = (current: S) => Promise<S | null>;
 
+const REMEMBERED_ROTATIONS = 8;
+
 export function singleFlightRotation<S extends { refreshToken: string }>(rotate: Rotate<S>): Rotate<S> {
-  // Current dashboard behaviour (to be fixed): every caller rotates independently.
-  return rotate;
+  // Keyed by the refresh token that was presented. Bounded and in memory only.
+  const rotations = new Map<string, Promise<S | null>>();
+  return (current) => {
+    const existing = rotations.get(current.refreshToken);
+    if (existing) return existing;
+    const attempt = rotate(current);
+    rotations.set(current.refreshToken, attempt);
+    if (rotations.size > REMEMBERED_ROTATIONS) {
+      rotations.delete(rotations.keys().next().value as string);
+    }
+    // A network error is not an answer from Identity: allow a later retry.
+    attempt.catch(() => {
+      if (rotations.get(current.refreshToken) === attempt) rotations.delete(current.refreshToken);
+    });
+    return attempt;
+  };
 }
