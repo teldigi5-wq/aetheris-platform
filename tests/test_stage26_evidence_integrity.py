@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_RUNTIME_SHA = "65a6262717adcd52ac8d8a16ed6f223e299fd74d"
+EXPECTED_RUNTIME_SHA = "a9447a8fff38dddfbc6fc1ad79b1755038cf36a9"
 
 
 def load_module(name: str, relative: str):
