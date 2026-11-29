@@ -17,6 +17,8 @@ permissions:
 env:
   # Proof registers synthetic API_CONSUMER accounts; sign-up is off by default.
   AETHERIS_SELF_REGISTRATION_ENABLED: "true"
+  # Runtime >= a9447a8f exposes health,info only by default; this proof scrapes it.
+  AETHERIS_RUNTIME_ACTUATOR_EXPOSURE: health,info,prometheus
   AETHERIS_EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
