@@ -11,7 +11,7 @@
   "destination_ci_status": "6_OF_6_SUCCESS",
   "source_archive_sha256": "df2f1eaa176072ec59c0dcc9061812ab8e2d77977c8a9722ee0ef58ab8d2b389",
   "destination_runtime_release": {
-    "tag": null,
+    "tag": "runtime-a9447a8fff38dddfbc6fc1ad79b1755038cf36a9",
     "image_ref": "aetheris-ai-runtime:a9447a8fff38dddfbc6fc1ad79b1755038cf36a9",
     "archive": "aetheris-ai-runtime-a9447a8fff38dddfbc6fc1ad79b1755038cf36a9.tar.gz",
     "archive_sha256": "e8820c98b51aac507db4c381af10e56b6ea532ca46d9928473f36c858d147b15",

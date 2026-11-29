@@ -11,15 +11,16 @@
     "branch": "main",
     "certified_sha": "a9447a8fff38dddfbc6fc1ad79b1755038cf36a9",
     "canonical_ci_status": "6_OF_6_SUCCESS",
-    "release_tag": null,
+    "release_tag": "runtime-a9447a8fff38dddfbc6fc1ad79b1755038cf36a9",
     "image_ref": "aetheris-ai-runtime:a9447a8fff38dddfbc6fc1ad79b1755038cf36a9",
     "image_archive": "aetheris-ai-runtime-a9447a8fff38dddfbc6fc1ad79b1755038cf36a9.tar.gz",
     "image_archive_sha256": "e8820c98b51aac507db4c381af10e56b6ea532ca46d9928473f36c858d147b15",
     "artifact_evidence_class": "HOSTED_RUNTIME_ARTIFACT",
     "registry_publication_claim": false,
-    "release_publication": "DISABLED_WHILE_STAGE45_NO_GO",
+    "release_publication": "OWNER_AUTHORIZED_PRERELEASE",
     "image_provenance_run": "https://github.com/teldigi5-wq/aetheris-ai-runtime/actions/runs/46102408286",
-    "image_id": "sha256:69c8ace616dc1fccd153d9c7ad6d274f1d2e27d78114e12b9b0980b8ee94ecd4"
+    "image_id": "sha256:69c8ace616dc1fccd153d9c7ad6d274f1d2e27d78114e12b9b0980b8ee94ecd4",
+    "release_authorization_run": "https://github.com/teldigi5-wq/aetheris-ai-runtime/actions/runs/46276809083"
   },
   "runtime_owned_roots": [
     "orchestrator-service",

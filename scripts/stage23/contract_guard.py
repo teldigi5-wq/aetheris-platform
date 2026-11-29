@@ -85,7 +85,7 @@ def main() -> int:
         "repository": "teldigi5-wq/aetheris-ai-runtime",
         "revision": EXPECTED_RUNTIME_SHA,
         "canonicalCiStatus": "6_OF_6_SUCCESS",
-        "releaseTag": None,  # publication disabled while Stage45 NO_GO
+        "releaseTag": f"runtime-{EXPECTED_RUNTIME_SHA}",
         "imageRef": f"aetheris-ai-runtime:{EXPECTED_RUNTIME_SHA}",
         "imageArchiveSha256": EXPECTED_RUNTIME_ARCHIVE_SHA256,
         "sourceRootDeletionStatus": "SOURCE_EXTRACTED_TO_CERTIFIED_DESTINATION",
