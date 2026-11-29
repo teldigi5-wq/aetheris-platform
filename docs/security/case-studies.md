@@ -1,6 +1,6 @@
 # Security case studies
 
-Four real bugs found in this platform in November 2026. Each was handled the same way:
+Five real bugs found in this platform in November 2026. Each was handled the same way:
 
 1. Reproduce it with a test that **fails** on the unfixed code.
 2. Fix it.
@@ -128,6 +128,41 @@ User → RabbitMQ → Audit events, so valid traffic is unaffected.
 
 **Lesson.** At-least-once delivery needs three things: classify errors as retryable or
 not, keep handlers idempotent, and detect conflicts rather than silently dropping data.
+
+---
+
+## 5. A stolen refresh token kept working after the victim noticed
+
+**PR:** [#468](https://github.com/teldigi5-wq/aetheris-platform/pull/468) · **Severity:** high (session hijack persistence)
+
+**What was wrong.** Refresh tokens rotate: each use revokes the old token and issues a new
+one. But when a revoked, unexpired token was presented again, Identity only rejected it.
+If an attacker stole a token and used it first, the attacker held a valid 7-day session
+and the victim was simply told "invalid".
+
+**Proof (test written before the fix).** A real PostgreSQL 16 test rotates a token as the
+"attacker", replays it as the "victim", and checks the attacker's session. On the unfixed
+code CI failed: *"Reuse must revoke the session minted from the leaked token"*.
+
+**Fix.** RFC 9700 §4.14.2 reuse detection:
+- Reuse of a revoked token revokes **every active refresh session of the account**, then
+  rejects the request. That's stricter than per-family revocation, and it needs no schema
+  migration (identity migrations are owner-gated).
+- The revocation runs in its own `REQUIRES_NEW` transaction. The runtime exchange rolls
+  back on every exception, and the rejection *is* an exception, so a revocation in the
+  same transaction would have been silently undone. The PostgreSQL test proves it commits.
+- Expired and unknown tokens don't trigger it. Other accounts are untouched.
+
+**Proof after the fix.** Unit and PostgreSQL tests pass. The Docker end-to-end proof adds
+`security.reuse-revokes-account-sessions` and still shows exactly one winner out of 8
+concurrent refreshes.
+
+**Trade-off.** A client that refreshes twice at once with the same token can be signed
+out. Access JWTs already issued stay valid until they expire (≤ 1 hour).
+
+**Lesson.** Rejecting a bad request isn't always enough: some failures are evidence of
+an attack and need a response. And check what the *caller's* transaction does with
+your writes when you throw.
 
 ---
 
