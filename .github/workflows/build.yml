@@ -53,6 +53,8 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build dashboard
         run: npm run build
+      - name: Unit tests (Node built-in runner, no extra dependencies)
+        run: npm test
 
       - name: Exercise the digest-pinned NGINX dashboard runtime
         shell: bash
