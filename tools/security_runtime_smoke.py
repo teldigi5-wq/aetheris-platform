@@ -441,6 +441,12 @@ def main() -> int:
         race_seed = relogin["refreshToken"]
         race_seed_digest = hashlib.sha256(race_seed.encode("utf-8")).hexdigest()
 
+        # The credential routes share one per-IP bucket (1/s, burst 10). The
+        # rotation, replay and re-login above spend part of it, so let it
+        # refill: otherwise a contender gets 429 instead of 401 and the
+        # single-winner proof is measuring the rate limiter, not rotation.
+        time.sleep(12)
+
         race_results = concurrent_refresh(race_seed, contenders=8)
         race_statuses = [status for status, _ in race_results]
         if race_statuses.count(200) != 1 or race_statuses.count(401) != 7:
