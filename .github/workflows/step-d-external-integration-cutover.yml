@@ -102,6 +102,7 @@ jobs:
           assert report['checks']['compose.external-runtime-has-no-source-build'] == 'PASS', report
           assert report['checks']['contract.authenticated-gateway-route'] == 'PASS', report
           assert report['checks']['contract.gateway-response-matches-runtime'] == 'PASS', report
+          assert report['checks']['contract.task-mission-quarantine'] == 'PASS', report
           assert report['checks']['observability.ai-runtime-target-up'] == 'PASS', report
           assert all(value == 'PASS' for value in report['checks'].values()), report
           print(

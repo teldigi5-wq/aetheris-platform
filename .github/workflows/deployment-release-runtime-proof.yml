@@ -231,11 +231,12 @@ jobs:
           assert report['orchestrator_source_present_during_core_boot'] is False, report
           assert report['revision'] == '${{ github.event.pull_request.head.sha || github.sha }}', report
           assert 'orchestrator-service' not in report['core_services'], report
-          assert len(report['checks']) == 15, report
+          assert len(report['checks']) == 16, report
+          assert report['checks']['boundary.task-mission-quarantine'] == 'PASS', report
           assert all(value == 'PASS' for value in report['checks'].values()), report
           assert report['external_orchestrator']['image_ref'] == f'aetheris-ai-runtime:{expected_runtime}', report
           assert report['external_orchestrator']['image_id'].startswith('sha256:'), report
-          print('verified 15 hosted core/external-runtime checks against certified destination runtime')
+          print('verified 16 hosted core/external-runtime checks against certified destination runtime')
           PY
 
       - name: Capture core boundary runtime snapshot
