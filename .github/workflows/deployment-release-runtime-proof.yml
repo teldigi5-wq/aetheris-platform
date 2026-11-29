@@ -94,8 +94,8 @@ jobs:
 
           report = json.loads(Path('build-evidence/runtime/deployment-release-runtime-report.json').read_text())
           manifest = json.loads(Path('build-evidence/runtime/deployment-release-manifest.json').read_text())
-          expected_runtime = '65a6262717adcd52ac8d8a16ed6f223e299fd74d'
-          expected_archive = '18d934cee0ac61bb1065cfd8c104c4b91d10bad6d1d745c5ff72e86c03e0f14c'
+          expected_runtime = 'a9447a8fff38dddfbc6fc1ad79b1755038cf36a9'
+          expected_archive = 'e8820c98b51aac507db4c381af10e56b6ea532ca46d9928473f36c858d147b15'
           assert report['status'] == 'PASS', report
           assert report['evidence_class'] == 'HOSTED_RUNTIME', report
           assert report['physical_pc_validation'] is False, report
@@ -202,7 +202,7 @@ jobs:
       - name: Bind certified runtime image to core boundary proof
         run: |
           set -euo pipefail
-          test "$AETHERIS_AI_RUNTIME_REVISION" = "65a6262717adcd52ac8d8a16ed6f223e299fd74d"
+          test "$AETHERIS_AI_RUNTIME_REVISION" = "a9447a8fff38dddfbc6fc1ad79b1755038cf36a9"
           echo "AETHERIS_EXTERNAL_ORCHESTRATOR_IMAGE=$AETHERIS_AI_RUNTIME_IMAGE" >> "$GITHUB_ENV"
           docker image inspect "$AETHERIS_AI_RUNTIME_IMAGE" --format 'certified external runtime image={{.Id}}'
 
@@ -222,7 +222,7 @@ jobs:
           import json
           from pathlib import Path
 
-          expected_runtime = '65a6262717adcd52ac8d8a16ed6f223e299fd74d'
+          expected_runtime = 'a9447a8fff38dddfbc6fc1ad79b1755038cf36a9'
           report = json.loads(Path('build-evidence/runtime/core-deployment-boundary-report.json').read_text())
           assert report['status'] == 'PASS', report
           assert report['evidence_class'] == 'HOSTED_RUNTIME', report
@@ -231,11 +231,12 @@ jobs:
           assert report['orchestrator_source_present_during_core_boot'] is False, report
           assert report['revision'] == '${{ github.event.pull_request.head.sha || github.sha }}', report
           assert 'orchestrator-service' not in report['core_services'], report
-          assert len(report['checks']) == 15, report
+          assert len(report['checks']) == 16, report
+          assert report['checks']['boundary.task-mission-quarantine'] == 'PASS', report
           assert all(value == 'PASS' for value in report['checks'].values()), report
           assert report['external_orchestrator']['image_ref'] == f'aetheris-ai-runtime:{expected_runtime}', report
           assert report['external_orchestrator']['image_id'].startswith('sha256:'), report
-          print('verified 15 hosted core/external-runtime checks against certified destination runtime')
+          print('verified 16 hosted core/external-runtime checks against certified destination runtime')
           PY
 
       - name: Capture core boundary runtime snapshot

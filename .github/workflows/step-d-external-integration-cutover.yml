@@ -17,6 +17,8 @@ permissions:
 env:
   # Proof registers synthetic API_CONSUMER accounts; sign-up is off by default.
   AETHERIS_SELF_REGISTRATION_ENABLED: "true"
+  # Runtime >= a9447a8f exposes health,info only by default; this proof scrapes it.
+  AETHERIS_RUNTIME_ACTUATOR_EXPOSURE: health,info,prometheus
   AETHERIS_EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
@@ -83,7 +85,7 @@ jobs:
               Path('build-evidence/runtime/external-integration-runtime-report.json').read_text()
           )
           expected_platform = '${{ github.event.pull_request.head.sha || github.sha }}'
-          expected_runtime = '65a6262717adcd52ac8d8a16ed6f223e299fd74d'
+          expected_runtime = 'a9447a8fff38dddfbc6fc1ad79b1755038cf36a9'
           assert report['status'] == 'PASS', report
           assert report['evidence_class'] == 'HOSTED_RUNTIME', report
           assert report['physical_pc_validation'] is False, report
@@ -100,6 +102,7 @@ jobs:
           assert report['checks']['compose.external-runtime-has-no-source-build'] == 'PASS', report
           assert report['checks']['contract.authenticated-gateway-route'] == 'PASS', report
           assert report['checks']['contract.gateway-response-matches-runtime'] == 'PASS', report
+          assert report['checks']['contract.task-mission-quarantine'] == 'PASS', report
           assert report['checks']['observability.ai-runtime-target-up'] == 'PASS', report
           assert all(value == 'PASS' for value in report['checks'].values()), report
           print(

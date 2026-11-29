@@ -107,11 +107,13 @@ services:
       - "127.0.0.1:8083:8083"
 
   orchestrator-service:
-    image: ${AETHERIS_AI_RUNTIME_IMAGE:-aetheris-ai-runtime:65a6262717adcd52ac8d8a16ed6f223e299fd74d}
+    image: ${AETHERIS_AI_RUNTIME_IMAGE:-aetheris-ai-runtime:a9447a8fff38dddfbc6fc1ad79b1755038cf36a9}
     build:
-      context: https://github.com/teldigi5-wq/aetheris-ai-runtime.git#65a6262717adcd52ac8d8a16ed6f223e299fd74d:orchestrator-service
+      context: https://github.com/teldigi5-wq/aetheris-ai-runtime.git#a9447a8fff38dddfbc6fc1ad79b1755038cf36a9:orchestrator-service
     environment:
       ORCHESTRATOR_PORT: 8090
+      # Deny by default (runtime >= a9447a8f); proofs opt in to prometheus explicitly.
+      AETHERIS_RUNTIME_ACTUATOR_EXPOSURE: ${AETHERIS_RUNTIME_ACTUATOR_EXPOSURE:-health,info}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aetheris
       SPRING_DATASOURCE_USERNAME: aetheris
       SPRING_DATASOURCE_PASSWORD: ${AETHERIS_POSTGRES_PASSWORD:?Set AETHERIS_POSTGRES_PASSWORD to a unique local secret}

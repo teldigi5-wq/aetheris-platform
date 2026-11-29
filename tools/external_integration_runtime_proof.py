@@ -304,8 +304,8 @@ def main() -> int:
             )
         passed("runtime.container-bound-to-certified-release-image")
 
-        status, direct_tasks = http_json("GET", "http://127.0.0.1:8090/api/orchestrator/tasks")
-        if status != 200 or not isinstance(direct_tasks, list):
+        status, direct_tasks = http_json("GET", "http://127.0.0.1:8090/api/orchestrator/control/emergency-stop")
+        if status != 200 or not isinstance(direct_tasks, dict):
             raise AssertionError(
                 f"direct external AI runtime contract read failed: HTTP {status} {direct_tasks!r}"
             )
@@ -327,14 +327,24 @@ def main() -> int:
 
         status, routed_tasks = http_json(
             "GET",
-            "http://127.0.0.1:8080/api/orchestrator/tasks",
+            "http://127.0.0.1:8080/api/orchestrator/control/emergency-stop",
             headers=headers,
         )
-        if status != 200 or not isinstance(routed_tasks, list):
+        if status != 200 or not isinstance(routed_tasks, dict):
             raise AssertionError(
                 f"gateway external AI runtime contract read failed: HTTP {status} {routed_tasks!r}"
             )
         passed("contract.authenticated-gateway-route")
+
+        # Runtime a9447a8f quarantines ownerless task/mission HTTP APIs until
+        # owner isolation exists (runtime OwnerlessTaskMissionHttpFilter).
+        # Prove they stay closed directly and through the gateway.
+        for contained in ("/api/orchestrator/tasks", "/api/orchestrator/missions"):
+            for base, extra in (("http://127.0.0.1:8090", {}), ("http://127.0.0.1:8080", headers)):
+                status, _ = http_json("GET", base + contained, headers=extra)
+                if status != 404:
+                    raise AssertionError(f"task/mission quarantine open: {base}{contained} -> HTTP {status}")
+        passed("contract.task-mission-quarantine")
 
         if routed_tasks != direct_tasks:
             raise AssertionError(

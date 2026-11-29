@@ -112,6 +112,8 @@ services:
     image: ${AETHERIS_AI_RUNTIME_IMAGE:?AETHERIS_AI_RUNTIME_IMAGE must be an exact-revision image}
     environment:
       ORCHESTRATOR_PORT: 8090
+      # Deny by default (runtime >= a9447a8f); proofs opt in to prometheus explicitly.
+      AETHERIS_RUNTIME_ACTUATOR_EXPOSURE: ${AETHERIS_RUNTIME_ACTUATOR_EXPOSURE:-health,info}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aetheris
       SPRING_DATASOURCE_USERNAME: aetheris
       SPRING_DATASOURCE_PASSWORD: ${AETHERIS_POSTGRES_PASSWORD:?Set AETHERIS_POSTGRES_PASSWORD to a unique local secret}
