@@ -216,8 +216,11 @@ def _prove_task_owner_isolation(direct_base: str) -> None:
     for headers in ({}, forged):
         if http_json("GET", direct_base + task_path, headers=headers)[0] != 404:
             raise AssertionError("direct runtime read without a verified token was not denied")
-    if http_json("GET", gateway + "/api/orchestrator/live/events", headers=alice)[0] != 404:
-        raise AssertionError("global live event stream is open")
+    # Ask as a real SSE client: with Accept JSON Spring answers 406 before the controller.
+    stream_status = http_json("GET", gateway + "/api/orchestrator/live/events",
+                              headers={**alice, "Accept": "text/event-stream"})[0]
+    if stream_status != 404:
+        raise AssertionError(f"global live event stream is not closed: HTTP {stream_status}")
 
 def main() -> int:
     checks: dict[str, str] = {}
