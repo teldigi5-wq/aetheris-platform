@@ -11,7 +11,7 @@ The current implementation is split across two repositories:
 - **`teldigi5-wq/aetheris-platform`** — gateway, identity, user, audit, dashboard, observability, deployment, cross-repository contracts and integration evidence;
 - **`teldigi5-wq/aetheris-ai-runtime`** — orchestrator, workstation-agent, reasoning and quantitative runtime source plus runtime-owned certification.
 
-The platform currently records runtime checkpoint `a9447a8fff38dddfbc6fc1ad79b1755038cf36a9` as its certified external-runtime reference. A future runtime revision must be recertified before the platform reference advances.
+The platform currently records runtime checkpoint `d47aa84f46ba7703993c947958ac1d0f6c204c85` as its certified external-runtime reference. A future runtime revision must be recertified before the platform reference advances.
 
 Conceptually the system remains split into three planes:
 
@@ -103,7 +103,7 @@ The platform consumes the runtime through explicit integration assets instead of
 - `docker-compose.integration-external.yml` — external-runtime integration topology;
 - `tools/load_certified_ai_runtime.sh` — helper for loading the certified runtime reference.
 
-The platform certification reference records `a9447a8fff38dddfbc6fc1ad79b1755038cf36a9` with canonical runtime CI status `6_OF_6_SUCCESS`. It also explicitly records that platform runtime source is absent and that physical-PC, production-deployment, registry-publication and live-money claims remain false.
+The platform certification reference records `d47aa84f46ba7703993c947958ac1d0f6c204c85` with canonical runtime CI status `6_OF_6_SUCCESS`. It also explicitly records that platform runtime source is absent and that physical-PC, production-deployment, registry-publication and live-money claims remain false.
 
 A runtime update is therefore a controlled dependency/integration change, not a source-copy operation.
 
