@@ -17,8 +17,8 @@ CONTRACT_PATH = ROOT / "contracts" / "ai-runtime-boundary.v1.json"
 EVIDENCE_DIR = ROOT / "build-evidence" / "architecture"
 EXPECTED_CORE_MODULES = {"gateway", "user-service", "identity-service", "audit-service"}
 EXPECTED_DESTINATION = "teldigi5-wq/aetheris-ai-runtime"
-EXPECTED_DESTINATION_SHA = "a9447a8fff38dddfbc6fc1ad79b1755038cf36a9"
-EXPECTED_ARCHIVE_SHA256 = "e8820c98b51aac507db4c381af10e56b6ea532ca46d9928473f36c858d147b15"
+EXPECTED_DESTINATION_SHA = "d47aa84f46ba7703993c947958ac1d0f6c204c85"
+EXPECTED_ARCHIVE_SHA256 = "3e63c4988ab6b1c74990c65f6f70261a632fb237fd9d9d5caf77e0f56e8fc2da"
 
 
 def git(*args: str) -> str:

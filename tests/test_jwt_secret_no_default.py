@@ -39,7 +39,10 @@ class JwtSecretNoDefaultTest(unittest.TestCase):
             text = (ROOT / name).read_text(encoding="utf-8")
             self.assertNotIn(FORMER_DEFAULT, text, name)
             refs = re.findall(r"AETHERIS_JWT_SECRET: (\S.*)", text)
-            self.assertEqual(4, len(refs), f"{name}: expected gateway, identity, user, audit")
+            # The AI runtime (>= d47aa84f) independently verifies tokens too (issue #23).
+            expected = 5 if re.search(r"(?m)^  orchestrator-service:$", text) else 4
+            self.assertEqual(expected, len(refs),
+                             f"{name}: expected gateway, identity, user, audit (+ orchestrator-service)")
             for ref in refs:
                 self.assertTrue(ref.startswith("${AETHERIS_JWT_SECRET:?"), f"{name}: {ref}")
 

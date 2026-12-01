@@ -167,6 +167,61 @@ def write_report(
     REPORT_FILE.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+
+def _developer_headers(label: str, suffix: str) -> dict[str, str]:
+    """Register a disposable CI account, promote it to DEVELOPER in the isolated
+    PostgreSQL fixture (no application route grants it), and log in normally so
+    Identity issues a signed token with orchestrator:read and orchestrator:write."""
+    import re
+    import secrets
+    email = f"{label}-{suffix}-{int(time.time())}@aetheris.local"
+    if not re.fullmatch(r"[a-z0-9.@-]+", email):
+        raise AssertionError("unsafe synthetic email")
+    password = secrets.token_urlsafe(24) + "Aa1!"
+    status, _ = http_json("POST", "http://127.0.0.1:8080/api/auth/register",
+                          {"name": f"Owner Isolation {suffix}", "email": email, "password": password})
+    if status != 201:
+        raise AssertionError(f"{label} registration failed: HTTP {status}")
+    promoted = compose("exec", "-T", "postgres", "sh", "-c",
+                       'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c '
+                       f"\"with p as (update identity_accounts set role='DEVELOPER' where email='{email}' "
+                       "and role='API_CONSUMER' returning id) select count(*) from p;\"").strip()
+    if promoted != "1":
+        raise AssertionError(f"{label} promotion affected {promoted!r} accounts")
+    status, login = http_json("POST", "http://127.0.0.1:8080/api/auth/login", {"email": email, "password": password})
+    if status != 200 or not isinstance(login, dict) or not isinstance(login.get("accessToken"), str):
+        raise AssertionError(f"{label} login failed: HTTP {status}")
+    return {"Authorization": f"Bearer {login['accessToken']}"}
+
+
+def _prove_task_owner_isolation(direct_base: str) -> None:
+    """Runtime >= d47aa84f scopes tasks and missions to the verified token owner."""
+    gateway = "http://127.0.0.1:8080"
+    alice = _developer_headers("owner-isolation", "alice")
+    bob = _developer_headers("owner-isolation", "bob")
+    status, task = http_json("POST", gateway + "/api/orchestrator/tasks",
+                             {"title": "owner isolation proof", "command": "noop"}, headers=alice)
+    if status != 200 or not isinstance(task, dict) or not task.get("id"):
+        raise AssertionError(f"owner task creation failed: HTTP {status} {task!r}")
+    task_path = "/api/orchestrator/tasks/" + task["id"]
+    for base in (gateway, direct_base):  # the runtime verifies the token itself, on both paths
+        if http_json("GET", base + task_path, headers=alice)[0] != 200:
+            raise AssertionError(f"owner cannot read own task via {base}")
+        if http_json("GET", base + task_path, headers=bob)[0] != 404:
+            raise AssertionError(f"another account read the task via {base}")
+    status, listed = http_json("GET", gateway + "/api/orchestrator/tasks", headers=bob)
+    if status != 200 or any(item.get("id") == task["id"] for item in (listed or [])):
+        raise AssertionError("another account's task list exposed the task")
+    forged = {"X-Aetheris-User-Id": "1", "X-Aetheris-Owner-Id": "user:1", "X-Aetheris-Scopes": "orchestrator:read"}
+    for headers in ({}, forged):
+        if http_json("GET", direct_base + task_path, headers=headers)[0] != 404:
+            raise AssertionError("direct runtime read without a verified token was not denied")
+    # Ask as a real SSE client: with Accept JSON Spring answers 406 before the controller.
+    stream_status = http_json("GET", gateway + "/api/orchestrator/live/events",
+                              headers={**alice, "Accept": "text/event-stream"})[0]
+    if stream_status != 404:
+        raise AssertionError(f"global live event stream is not closed: HTTP {stream_status}")
+
 def main() -> int:
     checks: dict[str, str] = {}
     core_services: list[str] = []
@@ -244,6 +299,8 @@ def main() -> int:
                 f"SPRING_DATASOURCE_USERNAME={RUNTIME_DATASOURCE_USERNAME}",
                 "-e",
                 "SPRING_DATASOURCE_PASSWORD",
+                "-e",
+                "AETHERIS_JWT_SECRET",  # runtime verifies tokens itself (issue #23)
                 RUNTIME_IMAGE,
             ]
         )
@@ -286,15 +343,8 @@ def main() -> int:
             raise AssertionError(f"gateway orchestrator contract read failed: HTTP {status} {routed_tasks!r}")
         passed("boundary.authenticated-gateway-route")
 
-        # Runtime a9447a8f quarantines ownerless task/mission HTTP APIs until
-        # owner isolation exists (runtime OwnerlessTaskMissionHttpFilter).
-        # Prove they stay closed directly and through the gateway.
-        for contained in ("/api/orchestrator/tasks", "/api/orchestrator/missions"):
-            for base, extra in (("http://127.0.0.1:18090", {}), ("http://127.0.0.1:8080", headers)):
-                status, _ = http_json("GET", base + contained, headers=extra)
-                if status != 404:
-                    raise AssertionError(f"task/mission quarantine open: {base}{contained} -> HTTP {status}")
-        passed("boundary.task-mission-quarantine")
+        _prove_task_owner_isolation("http://127.0.0.1:18090")
+        passed("boundary.task-owner-isolation")
 
         if routed_tasks != direct_tasks:
             raise AssertionError(

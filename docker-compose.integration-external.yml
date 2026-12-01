@@ -112,6 +112,10 @@ services:
     image: ${AETHERIS_AI_RUNTIME_IMAGE:?AETHERIS_AI_RUNTIME_IMAGE must be an exact-revision image}
     environment:
       ORCHESTRATOR_PORT: 8090
+      # Runtime >= d47aa84f verifies the Platform Identity token itself (issue #23).
+      AETHERIS_JWT_SECRET: ${AETHERIS_JWT_SECRET:?Set AETHERIS_JWT_SECRET to a unique random signing key (32+ bytes)}
+      AETHERIS_JWT_ISSUER: ${AETHERIS_JWT_ISSUER:-aetheris-identity}
+      AETHERIS_JWT_AUDIENCE: ${AETHERIS_JWT_AUDIENCE:-aetheris-api}
       # Deny by default (runtime >= a9447a8f); proofs opt in to prometheus explicitly.
       AETHERIS_RUNTIME_ACTUATOR_EXPOSURE: ${AETHERIS_RUNTIME_ACTUATOR_EXPOSURE:-health,info}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aetheris
