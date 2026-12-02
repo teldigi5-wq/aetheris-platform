@@ -92,7 +92,9 @@ jobs:
               sleep 2
             done
             test "$state" = exited || { echo "identity did not fail closed"; exit 1; }
-            docker compose logs identity-service | grep -Eqi "schema-validation|missing column"
+            # Capture first: grep -q closing the pipe would SIGPIPE the logs command under pipefail.
+            logs="$(docker compose logs --no-color identity-service)"
+            grep -Eqi "schema validation: missing column \[role\]" <<<"$logs"
             echo "IDENTITY_FAILS_CLOSED_ON_SCHEMA_DRIFT_PASS"
             exit 0
           fi
