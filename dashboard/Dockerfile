@@ -7,11 +7,11 @@ RUN npm run build
 
 FROM nginx:1.31.8-alpine3.24@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11
 # Alpine v3.24 CVE-2026-4738: pin the fixed zlib package (1.4-r0).
-# OpenSSL: Alpine withdrew 3.5.9-r1 (2026-12-02; only 3.5.9-r0 is published), so an
-# exact revision pin cannot build. Upgrade libcrypto3/libssl3 to the newest revision in
-# the pinned v3.24 repository instead; the exact-image Trivy gate in build.yml still
-# blocks any HIGH/CRITICAL finding and prints MEDIUM/LOW ones (CVE-2026-107496,
-# CVE-2026-95691/95692 MEDIUM, CVE-2026-88822/88823 LOW were fixed in the withdrawn r1).
+# OpenSSL: Alpine superseded the pinned 3.5.9-r1 (2026-12-02; 3.5.10-r0 now ships), so an
+# exact revision pin stops building whenever Alpine moves on. Upgrade libcrypto3/libssl3 to
+# the newest revision in the pinned v3.24 repository instead (3.5.10-r0 at time of
+# writing, 0 Trivy findings above UNKNOWN); the exact-image Trivy gate in build.yml still
+# blocks any HIGH/CRITICAL finding and prints the rest.
 # The static dashboard loads no dynamic nginx modules (no load_module), so the optional
 # XSLT/njs/image-filter/GeoIP modules and the XML libraries they pull in are removed
 # outright instead of pinned. libxml2/libxslt CVEs (e.g. CVE-2026-86144, CVE-2026-87636)
