@@ -120,8 +120,8 @@ class DashboardNginxRuntimePinTests(unittest.TestCase):
         self.assertIn("! apk info -e libxml2", dockerfile)
         self.assertIn("! apk info -e libxslt", dockerfile)
         self.assertIn("&& nginx -t", dockerfile)
-        self.assertIn("'libcrypto3=3.5.9-r1'", dockerfile)
-        self.assertIn("'libssl3=3.5.9-r1'", dockerfile)
+        self.assertIn("apk upgrade --no-cache libcrypto3 libssl3", dockerfile)
+        self.assertNotIn("libssl3=3.5.9-r1", dockerfile)  # withdrawn by Alpine
         self.assertIn("COPY nginx.conf /etc/nginx/conf.d/default.conf", dockerfile)
         self.assertIn("COPY --from=build /app/dist /usr/share/nginx/html", dockerfile)
 
