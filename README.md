@@ -2,7 +2,9 @@
 
 # Aetheris Platform
 
-**A secure, observable microservices platform built with Java 21, Spring Boot 4 and React.**
+### A production-style microservices backend where security and verification are built in from day one
+
+**Java 21 · Spring Boot 4 · Spring Cloud Gateway · PostgreSQL · Redis · RabbitMQ · OpenTelemetry · React + TypeScript**
 
 [![Build](https://github.com/teldigi5-wq/aetheris-platform/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/teldigi5-wq/aetheris-platform/actions/workflows/build.yml)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
@@ -11,7 +13,22 @@
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue)
 
+[Architecture](#architecture) · [Quick start](#quick-start) · [Security highlights](#security-highlights) · [Demo guide](docs/demo-guide.md) · [Interview guide](docs/interview-guide.md) · [AI runtime](https://github.com/teldigi5-wq/aetheris-ai-runtime)
+
 </div>
+
+---
+
+> **In one line:** four Spring Boot services behind a gateway, with JWT identity, an event-driven audit log and full observability. Every service checks tokens itself, so getting past the gateway does not get you past authentication.
+
+| What it shows | How |
+|---|---|
+| **Distributed systems** | Gateway + identity, users and audit services; async events over RabbitMQ |
+| **Security engineering** | Signed JWTs verified in every service, refresh tokens, defence in depth, secret scanning |
+| **Observability** | Metrics, logs and traces via OpenTelemetry → Prometheus, Loki, Tempo, Grafana |
+| **Release discipline** | Real-container end-to-end proofs, image vulnerability gates, reproducible builds in CI |
+
+**Built by [Poojana Kaveesh Sellahewa](https://poojana-portfolio.vercel.app/)**: IT undergraduate at SLIIT, open to backend and platform engineering internships.
 
 ---
 
