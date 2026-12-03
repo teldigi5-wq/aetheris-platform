@@ -49,7 +49,9 @@ jobs:
           test "$PGUSER" = e6m_test_only
           test "$AETHERIS_E6M_TRAFFIC_DISABLED" = CONFIRMED_FOR_CI_RESTORE
           test "$(git hash-object identity-service/src/test/resources/security/e6j_runtime_session_ledger_pg16.sql)" = fcf0e61c24ab89b61f10b6d2e454742a4b0420b0
-          test ! -d identity-service/src/main/resources/db/migration
+          test "$(cd identity-service/src/main/resources/db/migration && find . -type f | sort)" = "./identity/V1__identity_baseline.sql"  # owner-approved baseline only (docs/operations/identity-user-flyway.md)
+          test "$(git hash-object identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql)" = f36411ed26ce4419b3a5cc37b148752132a30bc8
+          ! grep -Eqi 'e6j|e6n|runtime_session|runtime_auth' identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql
           test -s docs/security/migrations/s0-e6m/restore_fence.sql
           test -s tools/security/s0_e6m_disposable_pg16_rehearsal.sh
           python3 - <<'PY'

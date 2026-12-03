@@ -111,7 +111,7 @@ class DashboardNginxRuntimePinTests(unittest.TestCase):
         stages = re.findall(r"(?m)^FROM\s+([^\r\n]+)$", dockerfile)
         self.assertEqual(2, len(stages), "dashboard must retain its two-stage build")
         self.assertEqual(self.EXPECTED_NGINX_IMAGE, stages[-1])
-        self.assertIn("RUN apk add --no-cache 'zlib=1.4-r0'", dockerfile)
+        self.assertIn(" && apk add --no-cache 'zlib=1.4-r0'", dockerfile)
         # Unused nginx XML modules and libraries are removed, not pinned, and their
         # absence is asserted inside the image build itself.
         self.assertNotIn("'libxml2=", dockerfile)
@@ -120,8 +120,8 @@ class DashboardNginxRuntimePinTests(unittest.TestCase):
         self.assertIn("! apk info -e libxml2", dockerfile)
         self.assertIn("! apk info -e libxslt", dockerfile)
         self.assertIn("&& nginx -t", dockerfile)
-        self.assertIn("'libcrypto3=3.5.9-r1'", dockerfile)
-        self.assertIn("'libssl3=3.5.9-r1'", dockerfile)
+        self.assertIn("RUN apk upgrade --no-cache", dockerfile)
+        self.assertNotIn("libssl3=3.5.9-r1", dockerfile)  # withdrawn by Alpine
         self.assertIn("COPY nginx.conf /etc/nginx/conf.d/default.conf", dockerfile)
         self.assertIn("COPY --from=build /app/dist /usr/share/nginx/html", dockerfile)
 

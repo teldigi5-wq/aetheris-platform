@@ -30,7 +30,10 @@ fence="docs/security/migrations/s0-e6m/restore_fence.sql"
 test -f "$src" && test -f "$fence" || fail
 guard "$(git hash-object "$src")" fcf0e61c24ab89b61f10b6d2e454742a4b0420b0
 # No Flyway/Liquibase production migration is installed or triggered.
-test ! -d identity-service/src/main/resources/db/migration || fail
+# Only the owner-approved Identity baseline may exist (docs/operations/identity-user-flyway.md).
+test "$(cd identity-service/src/main/resources/db/migration && find . -type f | sort)" = "./identity/V1__identity_baseline.sql" || fail
+test "$(git hash-object identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql)" = f36411ed26ce4419b3a5cc37b148752132a30bc8 || fail
+! grep -Eqi 'e6j|e6n|runtime_session|runtime_auth' identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql || fail
 
 admin() { psql -X -w -q -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" "$@"; }
 restored() { psql -X -w -q -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d aetheris_e6m_restored "$@"; }

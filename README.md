@@ -144,10 +144,11 @@ require an operator security review.
   in the [current release roadmap](docs/current-release-roadmap-20261025.md). The
   Stage 26 evidence-integrity guard keeps this README from overstating what has been
   verified.
-- **AI runtime tasks and missions:** the certified runtime (`a9447a8f`) deliberately
-  returns 404 for its task and mission APIs, because tasks don't yet record an owner and
-  would otherwise be visible across users. The dashboard shows those panels as
-  temporarily unavailable until per-user ownership lands (runtime issue #23).
+- **AI runtime tasks and missions are per-user, with known gaps:** the certified runtime
+  (`d47aa84f`) verifies the Identity token itself and shows each account only its own
+  tasks and missions; other accounts and historic ownerless tasks get 404. There are no
+  tenants or projects yet, and a revoked session keeps runtime access until its access
+  token expires (up to 1 hour).
 - **AI runtime on real hardware:** status `BLOCKED_PENDING_HARDWARE`.
   Physical-PC validation remains pending. CI evidence is not a substitute for testing on
   the target workstation.
