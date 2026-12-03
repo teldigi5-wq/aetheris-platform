@@ -111,7 +111,7 @@ class DashboardNginxRuntimePinTests(unittest.TestCase):
         stages = re.findall(r"(?m)^FROM\s+([^\r\n]+)$", dockerfile)
         self.assertEqual(2, len(stages), "dashboard must retain its two-stage build")
         self.assertEqual(self.EXPECTED_NGINX_IMAGE, stages[-1])
-        self.assertIn("RUN apk add --no-cache 'zlib=1.4-r0'", dockerfile)
+        self.assertIn(" && apk add --no-cache 'zlib=1.4-r0'", dockerfile)
         # Unused nginx XML modules and libraries are removed, not pinned, and their
         # absence is asserted inside the image build itself.
         self.assertNotIn("'libxml2=", dockerfile)
