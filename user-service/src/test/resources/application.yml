@@ -4,6 +4,9 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password:
+  # H2 unit tests keep Hibernate create-drop; migrations are proven on PostgreSQL.
+  flyway:
+    enabled: false
   jpa:
     hibernate:
       ddl-auto: create-drop

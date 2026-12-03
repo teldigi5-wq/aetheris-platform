@@ -22,7 +22,10 @@ source_sql="identity-service/src/test/resources/security/e6j_runtime_session_led
 source_blob="fcf0e61c24ab89b61f10b6d2e454742a4b0420b0"
 test -f "$source_sql" || fail
 eq "$(git hash-object "$source_sql")" "$source_blob"
-test ! -d identity-service/src/main/resources/db/migration || fail
+# Only the owner-approved Identity baseline may exist (docs/operations/identity-user-flyway.md).
+test "$(cd identity-service/src/main/resources/db/migration && find . -type f | sort)" = "./identity/V1__identity_baseline.sql" || fail
+test "$(git hash-object identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql)" = f36411ed26ce4419b3a5cc37b148752132a30bc8 || fail
+! grep -Eqi 'e6j|e6n|runtime_session|runtime_auth' identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql || fail
 run() { psql -X -w -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" "$@"; }
 eq "$(run -At -c 'SELECT current_database()')" aetheris_e6n_disposable
 eq "$(run -At -c 'SELECT current_user')" e6n_ci_root

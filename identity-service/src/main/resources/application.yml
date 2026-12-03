@@ -8,6 +8,18 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/aetheris}
     username: ${SPRING_DATASOURCE_USERNAME:aetheris}
     password: ${SPRING_DATASOURCE_PASSWORD}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/identity
+    # Own history table: Identity and User share the public schema.
+    table: flyway_identity_schema_history
+    # Both services start concurrently in one non-empty public schema, so the
+    # "refuse non-empty schema" check would block whichever starts second.
+    # Baseline 0 + idempotent V1: fresh databases get the tables; existing
+    # Hibernate-created ones are adopted; ddl-auto=validate catches drift.
+    baseline-on-migrate: true
+    baseline-version: "0"
+    validate-on-migrate: true
   jpa:
     hibernate:
       ddl-auto: validate

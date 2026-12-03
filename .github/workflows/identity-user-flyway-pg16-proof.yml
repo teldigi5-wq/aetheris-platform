@@ -1,0 +1,122 @@
+name: Identity and User Flyway PostgreSQL Proof
+
+# Owner-approved (2026-12-02) move of Identity and User from Hibernate
+# ddl-auto=update to versioned Flyway baselines. Proves, on real PostgreSQL 16
+# with the real service images: (1) a fresh database with both services
+# starting concurrently, (2) adoption of an existing Hibernate-created database
+# with live data, and (3) fail-closed startup on schema drift.
+
+on:
+  pull_request:
+    paths:
+      - 'identity-service/**'
+      - 'user-service/**'
+      - 'docker-compose.yml'
+      - 'tests/security/flyway-candidate-247/**'
+      - '.github/workflows/identity-user-flyway-pg16-proof.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'identity-service/**'
+      - 'user-service/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/identity-user-flyway-pg16-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-user-flyway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flyway-pg16:
+    name: ${{ matrix.scenario }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [fresh-concurrent, adopt-existing-hibernate, drift-fails-closed]
+    env:
+      COMPOSE_PROJECT_NAME: aetheris_iu_flyway_${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Generate synthetic disposable secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in AETHERIS_POSTGRES_PASSWORD AETHERIS_RABBITMQ_PASSWORD AETHERIS_REDIS_PASSWORD AETHERIS_JWT_SECRET AETHERIS_GRAFANA_ADMIN_PASSWORD; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+          done
+      - name: Build service images
+        run: docker compose build identity-service user-service
+      - name: Start PostgreSQL, Redis and RabbitMQ
+        run: docker compose up -d --wait postgres redis rabbitmq
+      - name: Seed an existing Hibernate-shaped database
+        if: matrix.scenario != 'fresh-concurrent'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Candidate #247 V1 is CI-proven catalog-equal to Hibernate's DDL.
+          docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U aetheris -d aetheris \
+            < tests/security/flyway-candidate-247/V1__ci_only_identity_user_tables.sql
+          docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U aetheris -d aetheris -c \
+            "INSERT INTO identity_accounts(name,email,password_hash,role) VALUES ('Existing','existing@aetheris.local','x','API_CONSUMER');
+             INSERT INTO users(name,email) VALUES ('Existing','existing@aetheris.local');"
+      - name: Introduce schema drift
+        if: matrix.scenario == 'drift-fails-closed'
+        run: |
+          docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U aetheris -d aetheris -c \
+            "ALTER TABLE identity_accounts DROP COLUMN role;"
+      - name: Start Identity and User concurrently
+        run: docker compose up -d --no-build --no-deps identity-service user-service
+      - name: Prove the expected outcome
+        shell: bash
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          set -euo pipefail
+          psqlq() { docker compose exec -T postgres psql -X -At -U aetheris -d aetheris -c "$1"; }
+          up() { curl --fail --silent --max-time 3 "http://127.0.0.1:$1/actuator/health" | grep -q '"status":"UP"'; }
+          if [ "$SCENARIO" = drift-fails-closed ]; then
+            for attempt in $(seq 1 60); do
+              state="$(docker inspect -f '{{.State.Status}}' "$(docker compose ps -aq identity-service)")"
+              [ "$state" = exited ] && break
+              up 8082 && { echo "IDENTITY_STARTED_ON_DRIFTED_SCHEMA"; exit 1; }
+              sleep 2
+            done
+            test "$state" = exited || { echo "identity did not fail closed"; exit 1; }
+            # Capture first: grep -q closing the pipe would SIGPIPE the logs command under pipefail.
+            logs="$(docker compose logs --no-color identity-service)"
+            grep -Eqi "schema validation: missing column \[role\]" <<<"$logs"
+            echo "IDENTITY_FAILS_CLOSED_ON_SCHEMA_DRIFT_PASS"
+            exit 0
+          fi
+          for attempt in $(seq 1 90); do
+            if up 8082 && up 8081; then break; fi
+            sleep 2
+          done
+          up 8082 && up 8081 || { docker compose logs identity-service user-service | tail -80; exit 1; }
+          test "$(psqlq "SELECT count(*) FROM flyway_identity_schema_history WHERE version='1' AND success")" = 1
+          test "$(psqlq "SELECT count(*) FROM flyway_users_schema_history WHERE version='1' AND success")" = 1
+          test "$(psqlq "SELECT to_regclass('public.idx_refresh_token_hash') IS NOT NULL")" = t
+          if [ "$SCENARIO" = adopt-existing-hibernate ]; then
+            test "$(psqlq "SELECT count(*) FROM flyway_identity_schema_history WHERE type='BASELINE' AND version='0'")" = 1
+            test "$(psqlq "SELECT count(*) FROM identity_accounts WHERE email='existing@aetheris.local'")" = 1
+            test "$(psqlq "SELECT count(*) FROM users WHERE email='existing@aetheris.local'")" = 1
+            echo "EXISTING_HIBERNATE_DATABASE_ADOPTED_WITH_DATA_PASS"
+          else
+            echo "FRESH_DATABASE_CONCURRENT_START_PASS"
+          fi
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --no-color identity-service user-service | tail -200
+      - name: Tear down
+        if: always()
+        run: docker compose down -v --remove-orphans
