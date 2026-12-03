@@ -1,6 +1,6 @@
 # Security case studies
 
-Five real bugs found in this platform in November 2026. Each was handled the same way:
+Eight real problems found in this platform in November and December 2026. Each was handled the same way:
 
 1. Reproduce it with a test that **fails** on the unfixed code.
 2. Fix it.
@@ -166,6 +166,96 @@ your writes when you throw.
 
 ---
 
+## 6. The dashboard signed users out about once an hour
+
+**PR:** [#471](https://github.com/teldigi5-wq/aetheris-platform/pull/471) · **Severity:** high (availability; amplified by #468)
+
+**What was wrong.** The dashboard loads about 20 endpoints in parallel. When the 1-hour
+access token expired, every request got 401 and rotated the **same** refresh token on its
+own. One rotation won; every loser signed the user out. After case study 5's fix, each
+extra rotation also looked like token theft and revoked **all** the account's sessions.
+
+**Proof (failing first).** A small `singleFlightRotation` module was tested with Node's
+built-in runner (no new dependencies). In the first commit it passed calls straight through,
+which is today's behaviour, and 4 of 5 tests failed on CI. Example: 21 parallel 401s caused
+21 rotations instead of 1.
+
+**Fix.** One rotation per refresh token, shared by every waiting request. A request that
+started before the rotation and failed after it reuses that rotation's result instead of
+presenting the old token again. A rejected rotation (signed out) is shared; a network
+error may be retried.
+
+**Lesson.** A security fix can turn an existing client bug into an outage. When you tighten
+a protocol, check every client that speaks it.
+
+---
+
+## 7. Any user could see every user's AI tasks
+
+**PRs:** runtime [#309](https://github.com/teldigi5-wq/aetheris-ai-runtime/pull/309),
+platform [#473](https://github.com/teldigi5-wq/aetheris-platform/pull/473) and
+[#475](https://github.com/teldigi5-wq/aetheris-platform/pull/475) · **Severity:** high (cross-user data exposure)
+
+**What was wrong.** AI runtime tasks and missions had no owner. Any account with orchestrator
+access could list and read everyone's tasks, history and live events. A newer runtime closed
+the leak by returning 404 for these APIs to **everyone**, which also made the dashboard's
+Tasks and Missions panels useless.
+
+**Approach.** Two owner decisions. First, adopt the quarantine (close the leak now, lose the
+feature). Second, build a *practical* version of ownership instead of the full multi-week
+design, and document its gaps.
+
+**Proof (failing first).** A runtime test signs real tokens for two accounts, Alice and Bob.
+On the quarantined code 4 of 5 tests failed (Alice got 404 on her own task). The platform's
+integration proofs then repeat it against the real containers: through the gateway **and**
+the runtime's direct port, with forged headers.
+
+**Fix.**
+- The runtime verifies the Identity JWT **itself**, using the same issuer, audience, claims
+  and key policy as the platform services. Identity headers are never trusted.
+- Tasks and missions store the owner's `uid` once at creation. It can never be updated.
+- Every read, write, history, per-task stream and mission operation is scoped to that owner.
+- Historic ownerless tasks stay invisible.
+- Every denial is the same no-store 404, so "missing" and "someone else's" look identical.
+
+**Known gaps (documented).** No tenants or projects. A revoked session keeps runtime access
+until its access token expires (≤ 1 h).
+
+**Lesson.** "Secure by turning it off" is a valid first step, but it isn't a fix. Define the
+removal criteria up front: the quarantine's own Javadoc listed exactly what this change proves.
+
+---
+
+## 8. Moving a live schema from Hibernate to Flyway without a manual step
+
+**PR:** [#477](https://github.com/teldigi5-wq/aetheris-platform/pull/477) · **Severity:** medium (operability)
+
+**What was wrong.** Identity and User let Hibernate create and alter their tables at startup
+(`ddl-auto: update`). Schema changes were unversioned and unreviewable, and a bad entity
+change could silently alter production data.
+
+**The tricky part.** Both services share the `public` schema and start at the same time.
+Flyway's safe default, "refuse a non-empty schema with no history", would block whichever
+service started second, **even on a fresh install**. Existing databases also already had the
+tables.
+
+**Fix.** Each service has its own history table, and uses `baseline-on-migrate` at version 0
+with an idempotent V1 (`CREATE … IF NOT EXISTS`, copied from a candidate whose catalog CI
+had already proven equal to Hibernate's). Hibernate switches to `validate`, so any drift stops
+startup. The owner-approval gates were narrowed, not removed: they now allow exactly this one
+file, pinned by hash.
+
+**Proof.** A PostgreSQL 16 workflow runs the real images in three scenarios:
+- a fresh database with both services starting at once;
+- an existing Hibernate database with live rows, which is adopted with the data intact;
+- a dropped column, where Identity refuses to start
+  (`Schema validation: missing column [role]`).
+
+**Lesson.** Migration tooling defaults assume one service per schema. Test the concurrent
+start and the existing-data path, not just the empty database.
+
+---
+
 ## Supply-chain work in the same period
 
 - **Blind spot closed** ([#464](https://github.com/teldigi5-wq/aetheris-platform/pull/464)).
@@ -175,6 +265,11 @@ your writes when you throw.
   Alpine withdrew a pinned libxml2 fix, which broke the dashboard image build. The
   static dashboard uses no XML nginx modules, so those modules and libraries were
   removed. Their CVEs no longer apply at all.
+- **Apply security updates, don't pin revisions** ([#478](https://github.com/teldigi5-wq/aetheris-platform/pull/478),
+  [#479](https://github.com/teldigi5-wq/aetheris-platform/pull/479)). Alpine superseded a
+  pinned OpenSSL revision, and the next day a HIGH BusyBox CVE (CVE-2026-140044) blocked
+  every build at the Trivy gate. The dashboard image now runs `apk upgrade` against its
+  pinned Alpine release: 0 findings at any severity, with the HIGH/CRITICAL gate as backstop.
 - **Desktop dependency advisories** ([#462](https://github.com/teldigi5-wq/aetheris-platform/pull/462)).
   `cookie` 0.18.3 and `url` 2.5.9 (RUSTSEC-2026-0594, RUSTSEC-2026-0592), changing the
   lockfile only.
