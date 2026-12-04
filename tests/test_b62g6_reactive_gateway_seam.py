@@ -43,7 +43,7 @@ class B62G6Contract(unittest.TestCase):
         self.assertLess(FILTER.index(".defaultIfEmpty(false)"),
                         FILTER.index("exchange.getAttributes().put(VERIFIED_USER_ID_ATTRIBUTE"))
         self.assertLess(FILTER.index("if (b62g6TestOnlyRevocation != null) {"),
-                        FILTER.index("return forwardVerified(exchange, chain, userId, email, role, scopes);"))
+                        FILTER.index("return forwardVerified(exchange, chain, userId, email, role, scopes, issuedAt.toInstant().getEpochSecond());"))
         self.assertIn("Mono.error(new IllegalStateException",FILTER)
 
     def test_actual_gateway_filter_signing_and_nonblocking_timeout_regressions(self):
