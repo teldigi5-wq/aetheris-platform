@@ -71,6 +71,9 @@ services:
   identity-service:
     build: ./identity-service
     environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ${AETHERIS_REDIS_PASSWORD:?Set AETHERIS_REDIS_PASSWORD to a unique Redis secret}
       AETHERIS_SERVICE_ACTUATOR_EXPOSURE: ${AETHERIS_SERVICE_ACTUATOR_EXPOSURE:-health,info}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aetheris
       SPRING_DATASOURCE_USERNAME: aetheris
@@ -81,6 +84,8 @@ services:
       MANAGEMENT_OTLP_TRACING_ENDPOINT: http://otel-collector:4318/v1/traces
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "127.0.0.1:8082:8082"

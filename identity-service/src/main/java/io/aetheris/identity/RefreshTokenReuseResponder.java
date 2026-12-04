@@ -24,13 +24,34 @@ import java.util.Objects;
 public class RefreshTokenReuseResponder {
     private final RefreshTokenRepository repository;
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(RefreshTokenReuseResponder.class);
+    private final SessionCutoffs cutoffs;
+
     public RefreshTokenReuseResponder(RefreshTokenRepository repository) {
+        this(repository, SessionCutoffs.NONE);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RefreshTokenReuseResponder(RefreshTokenRepository repository,
+                                      org.springframework.beans.factory.ObjectProvider<SessionCutoffs> cutoffs) {
+        this(repository, cutoffs.getIfAvailable(() -> SessionCutoffs.NONE));
+    }
+
+    RefreshTokenReuseResponder(RefreshTokenRepository repository, SessionCutoffs cutoffs) {
         this.repository = Objects.requireNonNull(repository, "repository");
+        this.cutoffs = Objects.requireNonNull(cutoffs, "cutoffs");
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int revokeAllActiveSessions(Long accountId) {
-        return repository.revokeAllActiveForAccount(
+        int revoked = repository.revokeAllActiveForAccount(
             Objects.requireNonNull(accountId, "accountId"), Instant.now());
+        try {
+            cutoffs.revokeIssuedBefore(accountId);
+        } catch (RuntimeException unavailable) {
+            // Never let a cutoff-store failure roll back the session revocation.
+            LOG.warn("Access-token cutoff not recorded after refresh-token reuse: {}", unavailable.getClass().getSimpleName());
+        }
+        return revoked;
     }
 }
