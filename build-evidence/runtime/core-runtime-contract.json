@@ -21,7 +21,7 @@
     {"id": "auth.refresh-rotation", "claim": "Refreshing rotates the refresh token."},
     {"id": "auth.reused-refresh-rejected", "claim": "The previous refresh token is rejected after rotation."},
     {"id": "auth.logout-revokes-refresh", "claim": "Logout revokes the active refresh token."},
-    {"id": "auth.logout-revokes-access-tokens", "claim": "After logout, access tokens the account was issued earlier are rejected at the Gateway immediately (per-account not-before cutoff); another account's token keeps working."},
+    {"id": "auth.logout-revokes-access-tokens", "claim": "After logout, every access token the account was issued earlier (including other devices') is rejected at the Gateway immediately (per-account not-before cutoff); another account's token still authenticates."},
     {"id": "cache.user-by-id-materialized", "claim": "Reading a user materializes a Redis userById cache entry."},
     {"id": "cache.users-list-materialized", "claim": "Reading the user list materializes a Redis usersList cache entry."},
     {"id": "messaging.user-created-audit-event", "claim": "A user.created event published through RabbitMQ is observed by the audit service."},
