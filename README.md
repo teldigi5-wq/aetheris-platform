@@ -111,6 +111,35 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
   restarts, startup order and data recovery.
 - `main` is protected. Changes land through pull requests with green CI.
 
+## Engineering challenges and how we solved them
+
+Every fix below was **reproduced by a failing CI test before it was fixed**. Full write-ups are in [security case studies](docs/security/case-studies.md).
+
+| # | Challenge | How we solved it |
+|---|---|---|
+| 1 | **Cross-user data access through a trusted header (IDOR).** The orchestrator trusted a caller-supplied owner header. | The gateway now binds the memory owner to the **verified JWT `uid`** and ignores client-supplied identity headers. |
+| 2 | **Authentication bypass with an encoded URL.** Encoded and matrix-parameter `/api` paths slipped past the User and Audit JWT filters. | The filters **fail closed on any non-plain path**, and real-HTTP tests on embedded Tomcat prove the bypass is gone. |
+| 3 | **Audit crashed depending on container start order.** Shared-schema migrations raced on a fresh install. | Audit **owns its own PostgreSQL schema**, so startup order can no longer block it. A `service-startup-order-proof` workflow keeps it that way. |
+| 4 | **One malformed message could stall the audit log.** A poison RabbitMQ event was requeued forever. | Poison and conflicting events are **rejected without requeue**, so the consumer keeps draining the queue. |
+| 5 | **A stolen refresh token kept working after the victim noticed.** | Reuse of a rotated refresh token now **revokes every session on the account**. |
+| 6 | **Parallel 401s in the dashboard raced to rotate the refresh token,** logging users out. | The dashboard uses **single-flight refresh**: concurrent 401s share one rotation. |
+| 7 | **Weak or default secrets in deployments.** | Services refuse to start on placeholder or weak secrets, and Helm **refuses to render** weak, reused or default JWT and datastore credentials. |
+| 8 | **Image CVEs and flaky dependency downloads in CI.** Maven Central rate-limited shared runners with HTTP 429, and base-image packages picked up new CVEs. | Builds use a GCS Maven mirror with strict checksums and Central as fallback. The dashboard image applies all Alpine security updates at build time and drops unused nginx XML modules instead of pinning packages. |
+| 9 | **Keeping claims honest across 30+ stages of work.** | An evidence-integrity test suite fails CI if the README or roadmap overstates what has been verified, for example by claiming physical-hardware validation. |
+
+## Branches and development workflow
+
+| Branch or prefix | Purpose |
+|---|---|
+| `main` | Protected. Promoted only from the canonical branch with green CI. |
+| `feature/syntra-aetheris-foundation-v2` | Canonical integration branch. Reviewed PRs land here first. |
+| `security/*`, `fix/*`, `hardening/*` | Focused fixes, each starting with a failing proof test |
+| `test/*`, `integration/*` | Runtime proofs: JWT rotation, revocation, Flyway, mTLS, disaster recovery |
+| `release/*` | Release-candidate reconciliation |
+| `docs/*`, `ci/*`, `chore/*` | Documentation, workflow and maintenance changes |
+
+More than 100 GitHub Actions workflows act as executable evidence, including CodeQL, OSV over CycloneDX SBOMs, Trivy, OpenSSF Scorecard, Helm security rendering, data-recovery and observability proofs.
+
 ## Repository map
 
 ```text
@@ -145,13 +174,34 @@ require an operator security review.
   Stage 26 evidence-integrity guard keeps this README from overstating what has been
   verified.
 - **AI runtime tasks and missions are per-user, with known gaps:** the certified runtime
-  (`d47aa84f`) verifies the Identity token itself and shows each account only its own
+  (`07c12949`) verifies the Identity token itself and shows each account only its own
   tasks and missions; other accounts and historic ownerless tasks get 404. There are no
   tenants or projects yet, and a revoked session keeps runtime access until its access
   token expires (15 minutes by default; 1 hour at most).
 - **AI runtime on real hardware:** status `BLOCKED_PENDING_HARDWARE`.
   Physical-PC validation remains pending. CI evidence is not a substitute for testing on
   the target workstation.
+
+## Roadmap
+
+**Delivered**
+- [x] Four Spring Boot services, the API gateway, and the React dashboard and Tauri desktop client
+- [x] JWT verification in every service, RS256 key pinning and rotation, refresh-token reuse detection
+- [x] Full observability stack (OTel → Prometheus, Loki, Tempo → Grafana)
+- [x] Helm chart with fail-closed credential policy, SBOM and OSV supply-chain gates
+- [x] Versioned contract with [`aetheris-ai-runtime`](https://github.com/teldigi5-wq/aetheris-ai-runtime), with per-user tasks and missions
+- [x] Versioned Flyway migrations for Identity, User and Audit, with fail-closed schema validation
+- [x] 15-minute access tokens with transparent single-flight refresh in the dashboard
+
+**Next**
+- [ ] Audit Flyway default-deny baseline, with a safe migration path for existing installs
+- [ ] Immediate propagation of session revocation (today an issued access token keeps working for up to 15 minutes by default)
+- [ ] Tenants and projects on top of per-user ownership
+- [ ] Physical-PC validation of the AI runtime (currently `BLOCKED_PENDING_HARDWARE`)
+
+**Later**
+- [ ] Internal mTLS between services, beyond the CI prototypes
+- [ ] Production deployment after an operator security review
 
 ## License
 
