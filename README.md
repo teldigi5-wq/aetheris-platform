@@ -148,7 +148,7 @@ require an operator security review.
   (`d47aa84f`) verifies the Identity token itself and shows each account only its own
   tasks and missions; other accounts and historic ownerless tasks get 404. There are no
   tenants or projects yet, and a revoked session keeps runtime access until its access
-  token expires (up to 1 hour).
+  token expires (15 minutes by default; 1 hour at most).
 - **AI runtime on real hardware:** status `BLOCKED_PENDING_HARDWARE`.
   Physical-PC validation remains pending. CI evidence is not a substitute for testing on
   the target workstation.
