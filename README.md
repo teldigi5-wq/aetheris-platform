@@ -174,7 +174,7 @@ require an operator security review.
   Stage 26 evidence-integrity guard keeps this README from overstating what has been
   verified.
 - **AI runtime tasks and missions are per-user, with known gaps:** the certified runtime
-  (`d47aa84f`) verifies the Identity token itself and shows each account only its own
+  (`07c12949`) verifies the Identity token itself and shows each account only its own
   tasks and missions; other accounts and historic ownerless tasks get 404. There are no
   tenants or projects yet, and a revoked session keeps runtime access until its access
   token expires (15 minutes by default; 1 hour at most).
@@ -190,10 +190,12 @@ require an operator security review.
 - [x] Full observability stack (OTel → Prometheus, Loki, Tempo → Grafana)
 - [x] Helm chart with fail-closed credential policy, SBOM and OSV supply-chain gates
 - [x] Versioned contract with [`aetheris-ai-runtime`](https://github.com/teldigi5-wq/aetheris-ai-runtime), with per-user tasks and missions
+- [x] Versioned Flyway migrations for Identity, User and Audit, with fail-closed schema validation
+- [x] 15-minute access tokens with transparent single-flight refresh in the dashboard
 
 **Next**
 - [ ] Audit Flyway default-deny baseline, with a safe migration path for existing installs
-- [ ] Immediate propagation of session revocation to the AI runtime (today a revoked session keeps runtime access for up to 1 hour)
+- [ ] Immediate propagation of session revocation (today an issued access token keeps working for up to 15 minutes by default)
 - [ ] Tenants and projects on top of per-user ownership
 - [ ] Physical-PC validation of the AI runtime (currently `BLOCKED_PENDING_HARDWARE`)
 
