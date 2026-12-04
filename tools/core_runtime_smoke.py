@@ -299,6 +299,19 @@ def main() -> int:
         expect_status(status, 401, "refresh after logout")
         passed("auth.logout-revokes-refresh")
 
+        # Instant logout (owner-approved practical revocation): access tokens the
+        # account already holds stop working at the Gateway at once, instead of
+        # living out their 15-minute lifetime. Another account is unaffected.
+        for label, token in (("registration", access_token), ("rotated", refreshed.get("accessToken"))):
+            if not isinstance(token, str):
+                raise AssertionError(f"{label} access token missing")
+            status, _ = http_json("GET", "http://127.0.0.1:8080/api/users",
+                                  headers={"Authorization": f"Bearer {token}"})
+            expect_status(status, 401, f"{label} access token after logout")
+        status, _ = http_json("GET", "http://127.0.0.1:8080/api/users", headers=admin_headers)
+        expect_status(status, 200, "another account after logout")
+        passed("auth.logout-revokes-access-tokens")
+
         # Internal user-service probe for cache + asynchronous event flow.
         runtime_user_email = "runtime-user@aetheris.local"
         status, created_user = http_json(
