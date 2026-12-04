@@ -38,7 +38,7 @@ public class JwtService {
 
     @Autowired
     public JwtService(@Value("${aetheris.jwt.secret:}") String secret,
-                      @Value("${aetheris.jwt.expiration-seconds:3600}") long expirationSeconds,
+                      @Value("${aetheris.jwt.expiration-seconds:900}") long expirationSeconds,
                       @Value("${aetheris.jwt.issuer:aetheris-identity}") String issuer,
                       @Value("${aetheris.jwt.audience:aetheris-api}") String audience,
                       @Value("${aetheris.jwt.mode:hmac}") String mode,

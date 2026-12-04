@@ -155,7 +155,7 @@ Syntra is the owner-facing assistant/coordination experience. Aetheris is the in
 
 ### Where does the AI runtime live now?
 
-The runtime implementation lives in `teldigi5-wq/aetheris-ai-runtime`. The platform repository retains the boundary contract, integration composition and certification reference. The platform currently records `d47aa84f46ba7703993c947958ac1d0f6c204c85` as the certified runtime checkpoint; a newer runtime revision must not be presented as automatically recertified just because it exists on `main`.
+The runtime implementation lives in `teldigi5-wq/aetheris-ai-runtime`. The platform repository retains the boundary contract, integration composition and certification reference. The platform currently records `07c1294953bd49b77d9f082b0e2658e9ca5211a2` as the certified runtime checkpoint; a newer runtime revision must not be presented as automatically recertified just because it exists on `main`.
 
 ### Why not lead the interview with this part?
 
