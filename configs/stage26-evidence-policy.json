@@ -14,7 +14,7 @@
     "unrestrictedShellAllowed": false,
     "adminBypassAllowed": false
   },
-  "stage23_expected_contract_sha256": "0cc6f1941401da36882c4dd4d110c5e949dbe7701da8bb758f089aa5abfe7f27",
+  "stage23_expected_contract_sha256": "495307f23c3cd14a160e1dea21134617d7d7dd4a360d21f7f50b63e89fd04bf4",
   "required_claims": [
     {
       "path": "docs/ai/stage-21-physical-target-pilot.md",

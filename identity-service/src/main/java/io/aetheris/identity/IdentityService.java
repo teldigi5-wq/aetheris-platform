@@ -98,7 +98,7 @@ public class IdentityService {
         OrganizationService.ActiveOrganization active =
                 organizations == null ? null : organizations.activeFor(account);
         return new AuthResponse(
-                jwtService.issue(account, active),
+                active == null ? jwtService.issue(account) : jwtService.issue(account, active),
                 refreshToken.token(),
                 "Bearer",
                 jwtService.expirationSeconds(),

@@ -57,22 +57,6 @@ spring:
                   args:
                     name: identityCircuit
                     fallbackUri: forward:/fallback/identity
-            # Organizations, memberships and projects (tenancy); JWT + orgs:* scopes.
-            - id: identity-organizations
-              uri: http://identity-service:8082
-              predicates:
-                - Path=/api/orgs,/api/orgs/**
-              filters:
-                - name: RequestRateLimiter
-                  args:
-                    redis-rate-limiter.replenishRate: 5
-                    redis-rate-limiter.burstCapacity: 20
-                    redis-rate-limiter.requestedTokens: 1
-                    key-resolver: "#{@aetherisKeyResolver}"
-                - name: CircuitBreaker
-                  args:
-                    name: identityCircuit
-                    fallbackUri: forward:/fallback/identity
             - id: user-service-read
               uri: http://user-service:8081
               predicates:
@@ -155,6 +139,22 @@ spring:
                   args:
                     name: orchestratorCircuit
                     fallbackUri: forward:/fallback/orchestrator
+            # Organizations, memberships and projects (tenancy); JWT + orgs:* scopes.
+            - id: identity-organizations
+              uri: http://identity-service:8082
+              predicates:
+                - Path=/api/orgs,/api/orgs/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 20
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@aetherisKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name: identityCircuit
+                    fallbackUri: forward:/fallback/identity
 
 aetheris:
   jwt:
