@@ -8,6 +8,7 @@ Docker Compose environment. It is not physical-PC or production validation.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import secrets
 import subprocess
@@ -354,6 +355,81 @@ def main() -> int:
         wait_health("user-service", 8081)
         wait_gateway_users(admin_token)
         passed("resilience.user-service-recovery")
+
+        # Organizations (owner-approved tenancy, issue #251). Three real accounts:
+        # A owns a new org and adds B; C is not a member. Access tokens carry the
+        # active org; outsiders get 404; removing B cuts B's tokens off at once.
+        time.sleep(12)  # let the per-IP credential bucket refill
+
+        def jwt_claims(token: str) -> dict:
+            payload = token.split(".")[1]
+            return json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+
+        def sign_in(email: str, secret: str) -> dict[str, str]:
+            status, body = http_json("POST", "http://127.0.0.1:8080/api/auth/login",
+                                     {"email": email, "password": secret})
+            expect_status(status, 200, f"sign-in {email}")
+            return {"Authorization": f"Bearer {body['accessToken']}", "_token": body["accessToken"],
+                    "_refresh": body["refreshToken"]}
+
+        def bearer(session: dict[str, str]) -> dict[str, str]:
+            return {"Authorization": session["Authorization"]}
+
+        org_password = "OrgProofPass123!"
+        for suffix in ("b", "c"):
+            status, _ = http_json("POST", "http://127.0.0.1:8080/api/auth/register",
+                                  {"name": f"Org Proof {suffix.upper()}",
+                                   "email": f"org-proof-{suffix}@aetheris.local", "password": org_password})
+            expect_status(status, 201, f"register org member {suffix}")
+        a = sign_in(identity_email, password)
+        b = sign_in("org-proof-b@aetheris.local", org_password)
+        c = sign_in("org-proof-c@aetheris.local", org_password)
+        personal = jwt_claims(a["_token"]).get("org")
+        if not isinstance(personal, int) or personal <= 0 or jwt_claims(a["_token"]).get("orgRole") != "OWNER":
+            raise AssertionError("access token lacks the personal organization")
+
+        status, org = http_json("POST", "http://127.0.0.1:8080/api/orgs", {"name": "Acme Proof"}, headers=bearer(a))
+        expect_status(status, 201, "create organization")
+        org_id = org["id"]
+        status, _ = http_json("POST", f"http://127.0.0.1:8080/api/orgs/{org_id}/members",
+                              {"email": "org-proof-b@aetheris.local", "role": "MEMBER"}, headers=bearer(a))
+        expect_status(status, 201, "add member")
+        status, _ = http_json("POST", f"http://127.0.0.1:8080/api/orgs/{org_id}/projects",
+                              {"name": "Launch"}, headers=bearer(a))
+        expect_status(status, 201, "create project")
+
+        status, listed = http_json("GET", "http://127.0.0.1:8080/api/orgs", headers=bearer(b))
+        expect_status(status, 200, "member lists organizations")
+        if not any(item.get("id") == org_id for item in listed):
+            raise AssertionError("member does not see the organization")
+        status, switched = http_json("POST", f"http://127.0.0.1:8080/api/orgs/{org_id}/switch", {}, headers=bearer(b))
+        expect_status(status, 200, "member switches organization")
+        if jwt_claims(switched["accessToken"]).get("org") != org_id:
+            raise AssertionError("switched token does not carry the organization")
+        b_switched = {"Authorization": f"Bearer {switched['accessToken']}"}
+        status, _ = http_json("GET", f"http://127.0.0.1:8080/api/orgs/{org_id}/projects", headers=b_switched)
+        expect_status(status, 200, "member reads projects")
+
+        for path, method in ((f"/api/orgs/{org_id}/members", "GET"), (f"/api/orgs/{org_id}/projects", "GET"),
+                             (f"/api/orgs/{org_id}/switch", "POST")):
+            status, _ = http_json(method, "http://127.0.0.1:8080" + path, {} if method == "POST" else None,
+                                  headers=bearer(c))
+            expect_status(status, 404, f"outsider {method} {path}")
+        status, _ = http_json("POST", f"http://127.0.0.1:8080/api/orgs/{org_id}/members",
+                              {"email": "org-proof-c@aetheris.local", "role": "MEMBER"}, headers=b_switched)
+        expect_status(status, 403, "member cannot add members")
+
+        b_uid = jwt_claims(b["_token"])["uid"]
+        status, _ = http_json("DELETE", f"http://127.0.0.1:8080/api/orgs/{org_id}/members/{b_uid}", headers=bearer(a))
+        expect_status(status, 204, "remove member")
+        status, _ = http_json("GET", "http://127.0.0.1:8080/api/orgs", headers=b_switched)
+        expect_status(status, 401, "removed member's token")
+        status, refreshed_b = http_json("POST", "http://127.0.0.1:8080/api/auth/refresh",
+                                        {"refreshToken": b["_refresh"]})
+        expect_status(status, 200, "removed member refreshes")
+        if jwt_claims(refreshed_b["accessToken"]).get("org") == org_id:
+            raise AssertionError("removed member still gets the organization")
+        passed("orgs.membership-isolation")
 
         # Instant logout (owner-approved practical revocation). Runs last because
         # it cuts off every earlier admin token. A second admin "device" logs
