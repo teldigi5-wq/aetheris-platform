@@ -22,6 +22,10 @@ public class IdentityAccount {
     @Column(nullable = false, length = 32)
     private Role role = Role.API_CONSUMER;
 
+    /** Organization new access tokens carry; null means the personal organization. */
+    @Column(name = "active_organization_id")
+    private Long activeOrganizationId;
+
     protected IdentityAccount() {}
 
     public IdentityAccount(String name, String email, String passwordHash, Role role) {
@@ -36,4 +40,6 @@ public class IdentityAccount {
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
+    public Long getActiveOrganizationId() { return activeOrganizationId; }
+    void setActiveOrganizationId(Long organizationId) { this.activeOrganizationId = organizationId; }
 }

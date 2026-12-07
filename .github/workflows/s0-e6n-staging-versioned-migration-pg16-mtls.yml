@@ -50,9 +50,10 @@ jobs:
           test "$PGDATABASE" = aetheris_e6n_disposable
           test "$PGUSER" = e6n_ci_root
           test "$(git hash-object identity-service/src/test/resources/security/e6j_runtime_session_ledger_pg16.sql)" = fcf0e61c24ab89b61f10b6d2e454742a4b0420b0
-          test "$(cd identity-service/src/main/resources/db/migration && find . -type f | sort)" = "./identity/V1__identity_baseline.sql"  # owner-approved baseline only (docs/operations/identity-user-flyway.md)
+          test "$(cd identity-service/src/main/resources/db/migration && find . -type f | sort | tr '\n' ' ')" = "./identity/V1__identity_baseline.sql ./identity/V2__organizations.sql "  # owner-approved baseline only (docs/operations/identity-user-flyway.md)
           test "$(git hash-object identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql)" = f36411ed26ce4419b3a5cc37b148752132a30bc8
-          ! grep -Eqi 'e6j|e6n|runtime_session|runtime_auth' identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql
+          test "$(git hash-object identity-service/src/main/resources/db/migration/identity/V2__organizations.sql)" = 73cc6007654cf4640c39be110db59f768b92ca11
+          ! grep -Eqi 'e6j|e6n|runtime_session|runtime_auth' identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql identity-service/src/main/resources/db/migration/identity/V2__organizations.sql
           test -s tools/security/s0_e6n_versioned_review_migration.sh
           test -s tools/security/s0_e6n_disposable_pg16_mtls_rehearsal.sh
           ! grep -Eq '@Component|@Service|@RestController' identity-service/src/main/java/io/aetheris/identity/RuntimeAudienceAtomicRegistryExchange.java
@@ -81,9 +82,10 @@ jobs:
           set -euo pipefail
           test "$(psql -X -w -At -h "$PGHOST" -U "$PGUSER" -d "$PGDATABASE" -c "SELECT count(*) FROM pg_namespace WHERE nspname IN ('e6j_runtime_auth','e6n_review_meta')")" = 0
           test "$(psql -X -w -At -h "$PGHOST" -U "$PGUSER" -d "$PGDATABASE" -c "SELECT count(*) FROM pg_roles WHERE rolname LIKE 'e6n_%_login'")" = 0
-          test "$(cd identity-service/src/main/resources/db/migration && find . -type f | sort)" = "./identity/V1__identity_baseline.sql"  # owner-approved baseline only (docs/operations/identity-user-flyway.md)
+          test "$(cd identity-service/src/main/resources/db/migration && find . -type f | sort | tr '\n' ' ')" = "./identity/V1__identity_baseline.sql ./identity/V2__organizations.sql "  # owner-approved baseline only (docs/operations/identity-user-flyway.md)
           test "$(git hash-object identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql)" = f36411ed26ce4419b3a5cc37b148752132a30bc8
-          ! grep -Eqi 'e6j|e6n|runtime_session|runtime_auth' identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql
+          test "$(git hash-object identity-service/src/main/resources/db/migration/identity/V2__organizations.sql)" = 73cc6007654cf4640c39be110db59f768b92ca11
+          ! grep -Eqi 'e6j|e6n|runtime_session|runtime_auth' identity-service/src/main/resources/db/migration/identity/V1__identity_baseline.sql identity-service/src/main/resources/db/migration/identity/V2__organizations.sql
           echo S0_E6N_CI_ONLY_NO_APPLICATION_SCHEMA_MIGRATION_STAGE45_NO_GO
 
   existing-platform-identity-regressions:

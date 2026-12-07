@@ -40,7 +40,9 @@ class LeastPrivilegeRoleScopes(unittest.TestCase):
     def test_non_admin_roles_have_no_user_or_audit_scopes(self) -> None:
         roles = role_scopes()
         self.assertEqual({"ADMIN", "DEVELOPER", "API_CONSUMER"}, set(roles))
-        self.assertEqual({"orchestrator:read"}, roles["API_CONSUMER"])
+        # orgs:* only reaches organizations the account is a member of: every
+        # organization operation is membership-checked in Identity (tenancy, #251).
+        self.assertEqual({"orchestrator:read", "orgs:read", "orgs:write"}, roles["API_CONSUMER"])
         for role in ("DEVELOPER", "API_CONSUMER"):
             with self.subTest(role=role):
                 self.assertFalse({s for s in roles[role] if s.startswith(("users:", "services:"))})
