@@ -50,3 +50,6 @@ record BrowserAuthResponse(
 }
 
 record AccountResponse(Long id, String name, String email, Role role, Set<String> scopes) {}
+
+record AccessTokenResponse(String accessToken, String tokenType, long expiresInSeconds,
+                           long organizationId, OrgRole organizationRole) {}
