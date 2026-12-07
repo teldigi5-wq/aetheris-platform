@@ -20,16 +20,28 @@ public class RefreshTokenService {
     private final SecureRandom secureRandom = new SecureRandom();
     private final long expirationSeconds;
     private final RefreshTokenReuseResponder reuseResponder;
+    private final SessionCutoffs cutoffs;
 
     // Unit-test convenience: the responder runs without a Spring proxy.
     public RefreshTokenService(RefreshTokenRepository repository, long expirationSeconds) {
         this(repository, expirationSeconds, new RefreshTokenReuseResponder(repository));
     }
 
+    public RefreshTokenService(RefreshTokenRepository repository, long expirationSeconds,
+                               RefreshTokenReuseResponder reuseResponder) {
+        this(repository, expirationSeconds, reuseResponder, SessionCutoffs.NONE);
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     public RefreshTokenService(RefreshTokenRepository repository,
                                @Value("${aetheris.jwt.refresh-expiration-seconds:604800}") long expirationSeconds,
-                               RefreshTokenReuseResponder reuseResponder) {
+                               RefreshTokenReuseResponder reuseResponder,
+                               org.springframework.beans.factory.ObjectProvider<SessionCutoffs> cutoffs) {
+        this(repository, expirationSeconds, reuseResponder, cutoffs.getIfAvailable(() -> SessionCutoffs.NONE));
+    }
+
+    RefreshTokenService(RefreshTokenRepository repository, long expirationSeconds,
+                        RefreshTokenReuseResponder reuseResponder, SessionCutoffs cutoffs) {
         // Fail closed at service startup on negative, zero, or excessive
         // refresh-session validity. No request-controlled policy override.
         if (expirationSeconds < 1 || expirationSeconds > MAX_REFRESH_TOKEN_LIFETIME_SECONDS) {
@@ -38,6 +50,7 @@ public class RefreshTokenService {
         this.repository = java.util.Objects.requireNonNull(repository, "repository");
         this.expirationSeconds = expirationSeconds;
         this.reuseResponder = java.util.Objects.requireNonNull(reuseResponder, "reuseResponder");
+        this.cutoffs = java.util.Objects.requireNonNull(cutoffs, "cutoffs");
     }
 
     @Transactional
@@ -84,6 +97,12 @@ public class RefreshTokenService {
         repository.findByTokenHash(hash(rawToken)).ifPresent(token -> {
             token.revoke();
             repository.save(token);
+            Long accountId = token.getAccount().getId();
+            if (accountId != null) {
+                // Instant logout: earlier access tokens stop working at the Gateway.
+                // A store failure propagates so the client can retry the logout.
+                cutoffs.revokeIssuedBefore(accountId);
+            }
         });
     }
 

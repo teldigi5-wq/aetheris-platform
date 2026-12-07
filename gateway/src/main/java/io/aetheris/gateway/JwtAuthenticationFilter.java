@@ -36,6 +36,8 @@ import java.util.Set;
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     static final String VERIFIED_USER_ID_ATTRIBUTE = "aetheris.gateway.verifiedUserId";
+    /** Signed iat (epoch seconds) of the verified token; read by SessionCutoffFilter. */
+    static final String VERIFIED_ISSUED_AT_ATTRIBUTE = "aetheris.gateway.verifiedIssuedAt";
 
     /**
      * The orchestrator memory API scopes every record by this header. It is an authority, so a
@@ -373,11 +375,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     .onErrorReturn(false)
                     .defaultIfEmpty(false)
                     .flatMap(allowed -> Boolean.TRUE.equals(allowed)
-                        ? forwardVerified(exchange, chain, userId, email, role, scopes)
+                        ? forwardVerified(exchange, chain, userId, email, role, scopes, issuedAt.toInstant().getEpochSecond())
                         : error(exchange, HttpStatus.UNAUTHORIZED, "Unauthorized",
                                 "Bearer token rejected"));
             }
-            return forwardVerified(exchange, chain, userId, email, role, scopes);
+            return forwardVerified(exchange, chain, userId, email, role, scopes, issuedAt.toInstant().getEpochSecond());
         } catch (Exception exception) {
             return error(exchange, HttpStatus.UNAUTHORIZED, "Unauthorized", "Invalid or expired access token");
         }
@@ -386,9 +388,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     // Identity propagation and per-user limiter attributes are written only
     // AFTER the test-only revocation gate (or normal production JWT policy).
     private Mono<Void> forwardVerified(ServerWebExchange exchange, GatewayFilterChain chain,
-                                       Object userId, String email, String role, Set<String> scopes) {
+                                       Object userId, String email, String role, Set<String> scopes,
+                                       long issuedAtEpoch) {
         if (isPositiveIntegralUid(userId)) {
             exchange.getAttributes().put(VERIFIED_USER_ID_ATTRIBUTE, String.valueOf(userId));
+            exchange.getAttributes().put(VERIFIED_ISSUED_AT_ATTRIBUTE, issuedAtEpoch);
         }
         boolean memoryRoute = under(exchange.getRequest().getURI().getPath(), MEMORY_ROOT);
         ServerWebExchange authenticatedExchange = exchange.mutate()

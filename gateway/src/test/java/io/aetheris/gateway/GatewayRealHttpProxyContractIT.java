@@ -70,6 +70,12 @@ class GatewayRealHttpProxyContractIT {
                     r->r.order(-200).path("/api/events","/api/events/**").uri(endpoint))
                 .build();
         }
+
+        // This contract test runs without Redis; SessionCutoffFilter has its own tests.
+        @Bean @org.springframework.context.annotation.Primary
+        SessionCutoffLookup noSessionCutoffs() {
+            return accountId -> reactor.core.publisher.Mono.empty();
+        }
     }
 
     String token(String name)throws Exception {

@@ -22,7 +22,6 @@ io.aetheris:aetheris-identity-service:jar:0.2.0-SNAPSHOT
 |  |  +- org.springframework.boot:spring-boot:jar:4.1.1:compile
 |  |  |  \- org.springframework:spring-context:jar:7.0.9:compile
 |  |  \- org.springframework:spring-web:jar:7.0.9:compile
-|  |     \- org.springframework:spring-beans:jar:7.0.9:compile
 |  \- org.springframework.boot:spring-boot-webmvc:jar:4.1.1:compile
 |     +- org.springframework.boot:spring-boot-servlet:jar:4.1.1:compile
 |     \- org.springframework:spring-webmvc:jar:7.0.9:compile
@@ -116,6 +115,28 @@ io.aetheris:aetheris-identity-service:jar:0.2.0-SNAPSHOT
 |           \- com.squareup.okio:okio-jvm:jar:3.18.1:runtime
 +- org.postgresql:postgresql:jar:42.7.13:runtime
 |  \- org.checkerframework:checker-qual:jar:3.55.1:runtime
++- org.springframework.boot:spring-boot-starter-data-redis:jar:4.1.1:compile
+|  +- org.springframework.boot:spring-boot-data-redis:jar:4.1.1:compile
+|  |  +- io.lettuce:lettuce-core:jar:7.5.2.RELEASE:compile
+|  |  |  +- redis.clients.authentication:redis-authx-core:jar:0.1.1-beta2:compile
+|  |  |  +- io.netty:netty-common:jar:4.2.17.Final:compile
+|  |  |  +- io.netty:netty-handler:jar:4.2.17.Final:compile
+|  |  |  |  +- io.netty:netty-resolver:jar:4.2.17.Final:compile
+|  |  |  |  +- io.netty:netty-buffer:jar:4.2.17.Final:compile
+|  |  |  |  +- io.netty:netty-transport-native-unix-common:jar:4.2.17.Final:compile
+|  |  |  |  \- io.netty:netty-codec-base:jar:4.2.17.Final:compile
+|  |  |  +- io.netty:netty-transport:jar:4.2.17.Final:compile
+|  |  |  +- io.projectreactor:reactor-core:jar:3.8.7:compile
+|  |  |  |  \- org.reactivestreams:reactive-streams:jar:1.0.4:compile
+|  |  |  \- io.netty:netty-resolver-dns:jar:4.2.17.Final:compile
+|  |  |     \- io.netty:netty-codec-dns:jar:4.2.17.Final:compile
+|  |  +- org.springframework.data:spring-data-redis:jar:4.1.1:compile
+|  |  |  +- org.springframework.data:spring-data-keyvalue:jar:4.1.1:compile
+|  |  |  +- org.springframework:spring-oxm:jar:7.0.9:compile
+|  |  |  \- org.springframework:spring-context-support:jar:7.0.9:compile
+|  |  \- org.springframework.boot:spring-boot-netty:jar:4.1.1:runtime
+|  \- org.springframework:spring-messaging:jar:7.0.9:compile
+|     \- org.springframework:spring-beans:jar:7.0.9:compile
 +- org.springframework.boot:spring-boot-starter-flyway:jar:4.1.1:compile
 |  \- org.springframework.boot:spring-boot-flyway:jar:4.1.1:compile
 +- org.flywaydb:flyway-database-postgresql:jar:12.4.0:compile

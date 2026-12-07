@@ -299,6 +299,7 @@ def main() -> int:
         expect_status(status, 401, "refresh after logout")
         passed("auth.logout-revokes-refresh")
 
+
         # Internal user-service probe for cache + asynchronous event flow.
         runtime_user_email = "runtime-user@aetheris.local"
         status, created_user = http_json(
@@ -353,6 +354,45 @@ def main() -> int:
         wait_health("user-service", 8081)
         wait_gateway_users(admin_token)
         passed("resilience.user-service-recovery")
+
+        # Instant logout (owner-approved practical revocation). Runs last because
+        # it cuts off every earlier admin token. A second admin "device" logs
+        # out; both admin tokens must get 401 at once (they are authorized for
+        # /api/users, so 401 can only come from revocation). The consumer's
+        # token must still authenticate: 403 (forbidden), not 401 (revoked).
+        status, second_admin = http_json(
+            "POST",
+            "http://127.0.0.1:8080/api/auth/login",
+            {"email": admin_email, "password": admin_password},
+        )
+        expect_status(status, 200, "second administrator session")
+        if not isinstance(second_admin, dict) or not isinstance(second_admin.get("refreshToken"), str):
+            raise AssertionError("second administrator session missing tokens")
+        second_headers = {"Authorization": f"Bearer {second_admin['accessToken']}"}
+        for label, headers in (("original", admin_headers), ("second", second_headers)):
+            status, _ = http_json("GET", "http://127.0.0.1:8080/api/users", headers=headers)
+            expect_status(status, 200, f"{label} administrator token before logout")
+        status, _ = http_json(
+            "POST",
+            "http://127.0.0.1:8080/api/auth/logout",
+            {"refreshToken": second_admin["refreshToken"]},
+        )
+        expect_status(status, 204, "second administrator logout")
+        for label, headers in (("original", admin_headers), ("second", second_headers)):
+            status, _ = http_json("GET", "http://127.0.0.1:8080/api/users", headers=headers)
+            expect_status(status, 401, f"{label} administrator token after logout")
+        # The consumer logged out earlier in this proof, so sign it in again;
+        # its fresh token postdates its own cutoff and is untouched by the admin's.
+        status, consumer = http_json(
+            "POST",
+            "http://127.0.0.1:8080/api/auth/login",
+            {"email": identity_email, "password": password},
+        )
+        expect_status(status, 200, "consumer sign-in for isolation check")
+        consumer_headers = {"Authorization": f"Bearer {consumer['accessToken']}"}
+        status, _ = http_json("GET", "http://127.0.0.1:8080/api/users", headers=consumer_headers)
+        expect_status(status, 403, "other account still authenticates after logout")
+        passed("auth.logout-revokes-access-tokens")
 
         missing = sorted(set(required_checks) - set(checks))
         extra = sorted(set(checks) - set(required_checks))
