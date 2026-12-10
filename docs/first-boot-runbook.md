@@ -2,7 +2,7 @@
 
 This runbook is prepared before the owner's physical PC arrives. It is an acceptance procedure, not evidence that the machine has already passed.
 
-The platform repository is `teldigi5-wq/aetheris-platform`. The independently owned AI runtime is `teldigi5-wq/aetheris-ai-runtime`, with the current certified canonical runtime SHA pinned by `architecture/ai-runtime-certification-reference.json` as `07c1294953bd49b77d9f082b0e2658e9ca5211a2`.
+The platform repository is `teldigi5-wq/aetheris-platform`. The independently owned AI runtime is `teldigi5-wq/aetheris-ai-runtime`, with the current certified canonical runtime SHA pinned by `architecture/ai-runtime-certification-reference.json` as `f0e317b894105566382fdb0a961f9649239e6ec4`.
 
 ## Safety boundary
 

@@ -174,7 +174,7 @@ require an operator security review.
   Stage 26 evidence-integrity guard keeps this README from overstating what has been
   verified.
 - **AI runtime tasks and missions are per-user, with known gaps:** the certified runtime
-  (`07c12949`) verifies the Identity token itself and shows each account only its own
+  (`f0e317b8`) verifies the Identity token itself and shows each account only its own
   tasks and missions; other accounts and historic ownerless tasks get 404. There are no
   tenants or projects yet, and a revoked session keeps runtime access until its access
   token expires (15 minutes by default; 1 hour at most).

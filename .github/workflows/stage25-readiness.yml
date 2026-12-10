@@ -42,7 +42,7 @@ jobs:
           report = json.loads(Path('build-evidence/readiness/preflight-report.json').read_text())
           reference = json.loads(Path('architecture/ai-runtime-certification-reference.json').read_text())
 
-          expected_runtime = '07c1294953bd49b77d9f082b0e2658e9ca5211a2'
+          expected_runtime = 'f0e317b894105566382fdb0a961f9649239e6ec4'
           report_runtime = report['external_ai_runtime_certified_sha']
 
           assert report['status'] == 'PASS', report

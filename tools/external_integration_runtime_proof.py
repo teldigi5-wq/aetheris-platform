@@ -238,6 +238,46 @@ def _prove_task_owner_isolation(direct_base: str) -> None:
     if stream_status != 404:
         raise AssertionError(f"global live event stream is not closed: HTTP {stream_status}")
 
+
+def _prove_org_task_sharing(direct_base: str) -> None:
+    """Runtime >= f0e317b8: members of one organization share its tasks; only the
+    creator or an org OWNER/ADMIN changes them; other organizations get 404."""
+    gateway = "http://127.0.0.1:8080"
+    alice = _developer_headers("org-share", "alice")
+    bob = _developer_headers("org-share", "bob")
+    carol = _developer_headers("org-share", "carol")
+    status, org = http_json("POST", gateway + "/api/orgs", {"name": "Org Share Proof"}, headers=alice)
+    if status != 201:
+        raise AssertionError(f"organization creation failed: HTTP {status}")
+    # Bob's email is needed to add him; read it back from his own token subject.
+    import base64
+    import json as _json
+    payload = bob["Authorization"].split(".")[1]
+    bob_email = _json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["sub"]
+    status, _ = http_json("POST", f"{gateway}/api/orgs/{org['id']}/members",
+                          {"email": bob_email, "role": "MEMBER"}, headers=alice)
+    if status != 201:
+        raise AssertionError(f"adding member failed: HTTP {status}")
+    switched = {}
+    for name, headers in (("alice", alice), ("bob", bob)):
+        status, body = http_json("POST", f"{gateway}/api/orgs/{org['id']}/switch", {}, headers=headers)
+        if status != 200:
+            raise AssertionError(f"{name} switch failed: HTTP {status}")
+        switched[name] = {"Authorization": f"Bearer {body['accessToken']}"}
+    status, task = http_json("POST", gateway + "/api/orchestrator/tasks",
+                             {"title": "org shared task", "command": "noop"}, headers=switched["alice"])
+    if status != 200 or not isinstance(task, dict):
+        raise AssertionError(f"org task creation failed: HTTP {status}")
+    path = "/api/orchestrator/tasks/" + task["id"]
+    for base in (gateway, direct_base):
+        if http_json("GET", base + path, headers=switched["bob"])[0] != 200:
+            raise AssertionError(f"teammate cannot read the org task via {base}")
+        if http_json("GET", base + path, headers=carol)[0] != 404:
+            raise AssertionError(f"another organization read the task via {base}")
+    status, _ = http_json("POST", gateway + path + "/transition", {"state": "CANCELLED"}, headers=switched["bob"])
+    if status != 403:
+        raise AssertionError(f"a plain member changed another member's task: HTTP {status}")
+
 def main() -> int:
     checks: dict[str, str] = {}
     services: list[str] = []
@@ -393,6 +433,8 @@ def main() -> int:
 
         _prove_task_owner_isolation("http://127.0.0.1:8090")
         passed("contract.task-owner-isolation")
+        _prove_org_task_sharing("http://127.0.0.1:8090")
+        passed("contract.org-task-sharing")
 
         if routed_tasks != direct_tasks:
             raise AssertionError(
