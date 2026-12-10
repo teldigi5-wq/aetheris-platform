@@ -14,7 +14,7 @@
     "unrestrictedShellAllowed": false,
     "adminBypassAllowed": false
   },
-  "stage23_expected_contract_sha256": "495307f23c3cd14a160e1dea21134617d7d7dd4a360d21f7f50b63e89fd04bf4",
+  "stage23_expected_contract_sha256": "c0f8c615d91119c347fb59f1d78ae51090fbb17a827212621fb6dca2444fe098",
   "required_claims": [
     {
       "path": "docs/ai/stage-21-physical-target-pilot.md",
@@ -31,7 +31,7 @@
         "physical_pc_status: NOT_TESTED",
         "A hosted CI pass is not a substitute",
         "teldigi5-wq/aetheris-ai-runtime",
-        "07c1294953bd49b77d9f082b0e2658e9ca5211a2"
+        "f0e317b894105566382fdb0a961f9649239e6ec4"
       ]
     },
     {
@@ -40,7 +40,7 @@
         "forbidden_claims_before_physical_validation",
         "aetheris-platform-external-ai-runtime-v1",
         "architecture/ai-runtime-certification-reference.json",
-        "07c1294953bd49b77d9f082b0e2658e9ca5211a2"
+        "f0e317b894105566382fdb0a961f9649239e6ec4"
       ]
     },
     {

@@ -16,7 +16,7 @@ permissions:
 
 env:
   AETHERIS_EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
-  AETHERIS_AI_RUNTIME_IMAGE: aetheris-ai-runtime:07c1294953bd49b77d9f082b0e2658e9ca5211a2
+  AETHERIS_AI_RUNTIME_IMAGE: aetheris-ai-runtime:f0e317b894105566382fdb0a961f9649239e6ec4
 
 jobs:
   final-source-extracted-boundary:
@@ -83,13 +83,13 @@ jobs:
               Path('build-evidence/architecture/ai-runtime-extraction-final-report.json').read_text()
           )
           expected_platform = '${{ github.event.pull_request.head.sha || github.sha }}'
-          expected_runtime = '07c1294953bd49b77d9f082b0e2658e9ca5211a2'
+          expected_runtime = 'f0e317b894105566382fdb0a961f9649239e6ec4'
           assert report['status'] == 'PASS', report
           assert report['mode'] == 'platform-source-extracted', report
           assert report['platform_revision'] == expected_platform, report
           assert report['destination_repository'] == 'teldigi5-wq/aetheris-ai-runtime', report
           assert report['destination_certified_sha'] == expected_runtime, report
-          assert report['runtime_release_archive_sha256'] == '96e369c6bc0074155ced0e980f02f2838055100df55eda0115e76567bd96f044', report
+          assert report['runtime_release_archive_sha256'] == '1d636e17b1818edec88ab50b4afa1318ff636752c28fe18e6f8e5d31719a48e9', report
           assert report['platform_runtime_source_present'] is False, report
           assert len(report['move_roots']) == 4, report
           assert len(report['runtime_owned_workflows_removed']) == 33, report
