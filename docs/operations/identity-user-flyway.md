@@ -42,6 +42,13 @@ start; adoption of an existing Hibernate-shaped database with live rows
 (candidate #247 DDL, CI-proven catalog-equal to Hibernate); and a drifted
 schema, where Identity must fail closed.
 
+## V2: organizations (owner-approved 2026-12-07)
+
+`identity/V2__organizations.sql` adds organizations, memberships and projects
+and backfills one personal organization per existing account (tenancy,
+issue #251). The S0-E6M/E6N gates and rehearsal scripts now allow exactly V1
+and V2, each pinned by Git blob hash, and still reject runtime-auth schemas.
+
 ## Adding a migration later
 
 Add `V2__…sql` next to V1 and, for Identity, update the allowlist and pinned

@@ -12,15 +12,27 @@ public class IdentityService {
     private final RefreshTokenService refreshTokenService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(12);
     private final boolean selfRegistrationEnabled;
+    private final OrganizationService organizations;
 
+    /** Without organizations (unit tests): tokens carry no org claims. */
     public IdentityService(IdentityAccountRepository repository,
                            JwtService jwtService,
                            RefreshTokenService refreshTokenService,
-                           @Value("${aetheris.self-registration.enabled:false}") boolean selfRegistrationEnabled) {
+                           boolean selfRegistrationEnabled) {
+        this(repository, jwtService, refreshTokenService, selfRegistrationEnabled, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public IdentityService(IdentityAccountRepository repository,
+                           JwtService jwtService,
+                           RefreshTokenService refreshTokenService,
+                           @Value("${aetheris.self-registration.enabled:false}") boolean selfRegistrationEnabled,
+                           OrganizationService organizations) {
         this.repository = repository;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.selfRegistrationEnabled = selfRegistrationEnabled;
+        this.organizations = organizations;
     }
 
     /**
@@ -39,6 +51,9 @@ public class IdentityService {
         }
         IdentityAccount account = repository.save(new IdentityAccount(
                 request.name().trim(), email, passwordEncoder.encode(request.password()), Role.API_CONSUMER));
+        if (organizations != null) {
+            organizations.ensurePersonal(account);
+        }
         return response(account, refreshTokenService.issue(account));
     }
 
@@ -69,9 +84,21 @@ public class IdentityService {
         refreshTokenService.revoke(request.refreshToken());
     }
 
+    /** Issues a new access token for the account's (just switched) active organization. */
+    @Transactional
+    public AccessTokenResponse switchOrganization(long accountId, long organizationId) {
+        IdentityAccount account = repository.findById(accountId)
+                .orElseThrow(OrganizationService.NotFoundException::new);
+        OrganizationService.ActiveOrganization active = organizations.switchTo(account, organizationId);
+        return new AccessTokenResponse(jwtService.issue(account, active), "Bearer", jwtService.expirationSeconds(),
+                active.id(), active.role());
+    }
+
     private AuthResponse response(IdentityAccount account, RefreshTokenService.IssuedRefreshToken refreshToken) {
+        OrganizationService.ActiveOrganization active =
+                organizations == null ? null : organizations.activeFor(account);
         return new AuthResponse(
-                jwtService.issue(account),
+                active == null ? jwtService.issue(account) : jwtService.issue(account, active),
                 refreshToken.token(),
                 "Bearer",
                 jwtService.expirationSeconds(),

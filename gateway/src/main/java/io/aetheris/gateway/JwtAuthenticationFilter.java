@@ -488,6 +488,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (under(path, "/api/orchestrator")) {
             return write ? "orchestrator:write" : "orchestrator:read";
         }
+        if (under(path, "/api/orgs")) {
+            return write ? "orgs:write" : "orgs:read";
+        }
         return null;
     }
 

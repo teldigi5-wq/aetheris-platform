@@ -35,7 +35,7 @@ def run_config(filename: str, env: dict[str, str]):
 def clean_env():
     # Deliberately remove ANY secrets inherited from a developer/CI runner.
     env={k:v for k,v in os.environ.items() if k not in REQUIRED}
-    env["AETHERIS_AI_RUNTIME_IMAGE"]="aetheris-ai-runtime:07c1294953bd49b77d9f082b0e2658e9ca5211a2"
+    env["AETHERIS_AI_RUNTIME_IMAGE"]="aetheris-ai-runtime:f0e317b894105566382fdb0a961f9649239e6ec4"
     return env
 
 
