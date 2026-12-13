@@ -6,6 +6,7 @@ import {
   canAddMembers,
   canCreateProject,
   canRemoveMember,
+  activeOrgIdFromToken,
   createOrgApi,
   describeOrgError,
   grantableRoles,
@@ -118,4 +119,23 @@ test('error text is calm and never echoes server internals', () => {
   assert.match(describeOrgError(new OrgApiError(401)), /sign in/i);
   assert.doesNotMatch(describeOrgError(new OrgApiError(500)), /500|exception|stack/i);
   assert.doesNotMatch(describeOrgError(new Error('SQLSTATE 23505 at com.x.Y')), /SQLSTATE|com\.x/);
+});
+
+function fakeJwt(payload: unknown) {
+  const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  return `${b64({ alg: 'RS256' })}.${b64(payload)}.signature`;
+}
+
+test('the active organization is read from the token claim for display only', () => {
+  assert.equal(activeOrgIdFromToken(fakeJwt({ org: 7, orgRole: 'ADMIN' })), 7);
+  assert.equal(activeOrgIdFromToken(fakeJwt({ org: '12' })), 12);
+});
+
+test('a missing, malformed or hostile token yields no active organization', () => {
+  assert.equal(activeOrgIdFromToken(fakeJwt({ sub: 'x' })), null);
+  assert.equal(activeOrgIdFromToken(fakeJwt({ org: -1 })), null);
+  assert.equal(activeOrgIdFromToken(fakeJwt({ org: 'abc' })), null);
+  assert.equal(activeOrgIdFromToken('not-a-token'), null);
+  assert.equal(activeOrgIdFromToken('a.%%%.c'), null);
+  assert.equal(activeOrgIdFromToken(''), null);
 });
