@@ -1,12 +1,14 @@
 import { Activity, Boxes, Gauge, LogOut, Network, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { singleFlightRotation } from './session';
+import { OrgPanel } from './OrgPanel';
+import { applyOrgSwitch, type SwitchResponse } from './orgs';
 
 type User={id:number;name:string;email:string};
 type Role='ADMIN'|'DEVELOPER'|'API_CONSUMER';
 type Account={id:number;name:string;email:string;role:Role;scopes:string[]};
 type AuthResponse={accessToken:string;refreshToken:string;tokenType:string;expiresInSeconds:number;refreshExpiresInSeconds:number;account:Account};
-type Session={token:string;refreshToken:string;account:Account};
+type Session={token:string;refreshToken:string;account:Account;activeOrganization?:{id:number;role:'OWNER'|'ADMIN'|'MEMBER'}};
 type Health='online'|'offline'|'checking';
 type OrchestratorTask={id:string;title:string;state:string;mode:string;activeAgentId?:string|null;updatedAt:string};
 type Approval={id:string;taskId:string;actionType:string;riskLevel:string;status:string;createdAt:string};
@@ -33,7 +35,7 @@ type TradeSignal={id:string;symbol:string;side:string;entryPrice:number;stopLoss
 const SESSION_KEY='aetheris.session';
 function readSession():Session|null{try{const raw=sessionStorage.getItem(SESSION_KEY);return raw?JSON.parse(raw) as Session:null;}catch{sessionStorage.removeItem(SESSION_KEY);return null;}}
 function writeSession(session:Session){sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));}
-async function rotateSession(current:Session):Promise<Session|null>{const response=await fetch('/api/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken:current.refreshToken})});if(!response.ok)return null;const auth=await response.json() as AuthResponse;const next={token:auth.accessToken,refreshToken:auth.refreshToken,account:auth.account};writeSession(next);return next;}
+async function rotateSession(current:Session):Promise<Session|null>{const response=await fetch('/api/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken:current.refreshToken})});if(!response.ok)return null;const auth=await response.json() as AuthResponse;const next={token:auth.accessToken,refreshToken:auth.refreshToken,account:auth.account,activeOrganization:current.activeOrganization};writeSession(next);return next;}
 
 // One rotation per refresh token, shared by every request that hit a 401 (see session.ts).
 const rotateSessionOnce=singleFlightRotation(rotateSession);
@@ -64,6 +66,7 @@ export default function App(){
  }catch(error){setHealth('offline');setMessage(error instanceof Error?error.message:'Unable to reach Aetheris');}finally{setLoading(false);}},[session,protectedFetch]);
  useEffect(()=>{refresh();},[refresh]);
 
+ function onOrgSwitched(response:SwitchResponse){if(!session)return;const next=applyOrgSwitch(session,response);writeSession(next);setSession(next);}
  async function login(event:FormEvent<HTMLFormElement>){event.preventDefault();setAuthMessage('');const form=new FormData(event.currentTarget);const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.get('email'),password:form.get('password')})});if(!response.ok){setAuthMessage('Sign in failed');return;}const auth=await response.json() as AuthResponse;const next={token:auth.accessToken,refreshToken:auth.refreshToken,account:auth.account};writeSession(next);setSession(next);}
  async function logout(){if(session?.refreshToken)await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken:session.refreshToken})}).catch(()=>undefined);sessionStorage.removeItem(SESSION_KEY);setSession(null);}
  async function post(url:string,body?:unknown){if(!canControl)return false;const response=await protectedFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!response?.ok){const e=await response?.json().catch(()=>({}));setMessage(e?.message??`Action failed (${response?.status??'offline'})`);return false;}await refresh();return true;}
@@ -104,6 +107,8 @@ export default function App(){
    <Panel title="MCP trust registry" eyebrow="EXACT SERVER + AGENT GRANTS" code={`${mcpServers.length} servers`} empty={mcpServers.length===0}>{mcpServers.slice(0,6).map(s=><div className="opsItem" key={s.id}><div><strong>{s.displayName}</strong><span>{s.local?'LOCAL':'REMOTE'} · {(s.approvedCapabilities??[]).join(' · ')||'no capabilities'}</span></div><StatusPill value={s.status}/></div>)}<form onSubmit={grantMcp} className="compactForm four"><select name="serverId" required defaultValue=""><option value="" disabled>Server</option>{mcpServers.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select><input name="agentId" required placeholder="agent id"/><input name="capability" required placeholder="capability"/><input name="dataClass" required placeholder="data class"/><button type="submit" disabled={!canControl}>Grant</button></form></Panel></section>
 
   <section className="opsGrid"><Panel title="Pending approvals" eyebrow="OWNER GATES" code={`${approvals.length} pending`} empty={approvals.length===0}>{approvals.slice(0,8).map(a=><div className="opsItem" key={a.id}><div><strong>{a.actionType}</strong><span>{a.riskLevel} · task {a.taskId.slice(0,8)}</span></div><StatusPill value={a.status}/></div>)}</Panel><Panel title="Invocation audit" eyebrow="MODEL · TOOL · MCP" code={`${invocations.length} entries`} empty={invocations.length===0}>{invocations.slice(0,8).map(i=><div className="opsItem" key={i.id}><div><strong>{i.kind} · {i.targetId}</strong><span>{i.agentId??'system'} · {new Date(i.startedAt).toLocaleTimeString()}</span></div><StatusPill value={i.status}/></div>)}</Panel></section>
+
+  <section className="opsGrid"><OrgPanel call={protectedFetch} accountId={session.account.id} accessToken={session.token} onSwitched={onOrgSwitched}/></section>
 
   <article className="panel users"><div className="panelHead"><div><p className="eyebrow">PLATFORM USERS</p><h2>Users</h2></div><code>users:read</code></div>{users.length===0?<div className="empty">No users returned.</div>:<div className="table">{users.map(u=><div className="row" key={u.id}><span className="avatar">{u.name.slice(0,1).toUpperCase()}</span><strong>{u.name}</strong><span>{u.email}</span><code>#{u.id}</code></div>)}</div>}{canWriteUsers&&<form onSubmit={createUser} className="inlineCreate"><label>Name<input name="name" required maxLength={100}/></label><label>Email<input name="email" type="email" required/></label><button type="submit"><Users size={15}/>Create user</button></form>}{message&&<p className="message">{message}</p>}</article>
  </main></div>;
