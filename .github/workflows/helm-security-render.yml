@@ -158,8 +158,8 @@ jobs:
           grep -Fq 'exec redis-server --appendonly yes --requirepass' "$temp_dir/local-render.yaml"
           grep -Fq 'REDIS_PASSWORD:' "$temp_dir/local-render.yaml"
           count="$(grep -Fc 'name: SPRING_DATA_REDIS_PASSWORD' "$temp_dir/local-render.yaml")"
-          if [ "$count" -ne 2 ]; then
-            echo "Expected two Spring Redis clients; found $count" >&2
+          if [ "$count" -ne 4 ]; then
+            echo "Expected four Spring Redis clients (user, identity, audit, gateway); found $count" >&2
             exit 1
           fi
           echo "Helm security rendering: PASS (default denied, non-local denied, local auth rendered)"
