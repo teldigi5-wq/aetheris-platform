@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class DirectApiSessionCutoffTest {
     // Random per run: a committed signing-secret literal would be a published value.
-    private static final String SECRET = randomSecret(48);
+    private static final String SECRET = randomSecret(32);
     private static final Instant NOW = Instant.parse("2026-12-15T08:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
     private static final Instant ISSUED = NOW.minusSeconds(60);
@@ -107,7 +107,7 @@ class DirectApiSessionCutoffTest {
         MockMvc mvc = mvc(uid -> { calls.incrementAndGet(); return 0L; });
         mvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/users").header("Authorization", "Bearer not-a-token")).andExpect(status().isUnauthorized());
-        String forged = token("users:read", ISSUED, NOW.plusSeconds(600), randomSecret(48));
+        String forged = token("users:read", ISSUED, NOW.plusSeconds(600), randomSecret(32));
         mvc.perform(get("/api/users").header("Authorization", "Bearer " + forged)).andExpect(status().isUnauthorized());
         String expired = token("users:read", NOW.minusSeconds(900), NOW.minusSeconds(300), SECRET);
         mvc.perform(get("/api/users").header("Authorization", "Bearer " + expired)).andExpect(status().isUnauthorized());

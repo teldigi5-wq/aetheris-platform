@@ -81,7 +81,7 @@ class HelmDeploymentSafetyTest(unittest.TestCase):
         ):
             self.assertIn(f'"name" "{name}" "port" {port}', policy)
         self.assertIn('(list "user-service" "identity-service" "audit-service")', policy)
-        self.assertIn('(list "user-service" "gateway")', policy)
+        self.assertIn('(list "user-service" "gateway" "identity-service" "audit-service")', policy)
         self.assertIn('(list "user-service" "audit-service")', policy)
         self.assertIn('"clients" (list "gateway")', policy)
         self.assertNotIn("0.0.0.0/0", policy)
