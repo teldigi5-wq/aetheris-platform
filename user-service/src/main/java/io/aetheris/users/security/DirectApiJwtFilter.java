@@ -87,6 +87,15 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
             previousKid, previousNotAfter, Objects.requireNonNull(cutoffs, "cutoffs"), Clock.systemUTC());
     }
 
+    // Legacy nine-argument construction used by contract helpers and tests: no
+    // cutoff lookup. Spring never uses it; only the @Autowired constructor above.
+    public DirectApiJwtFilter(String secret, String issuer, String audience, String mode,
+            String publicKey, String kid, String previousPublicKey,
+            String previousKid, String previousNotAfter) {
+        this(secret, issuer, audience, mode, publicKey, kid, previousPublicKey,
+            previousKid, previousNotAfter, Clock.systemUTC());
+    }
+
     // Test construction with an injected cutoff lookup and clock.
     DirectApiJwtFilter(String secret, String issuer, String audience, String mode,
             String publicKey, String kid, String previousPublicKey,
