@@ -290,7 +290,7 @@ spec:
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom: { secretKeyRef: { name: aetheris-secrets, key: POSTGRES_PASSWORD } }
             {{- end }}
-            {{- if or (eq $app.name "user-service") (eq $app.name "gateway") }}
+            {{- if or (eq $app.name "user-service") (eq $app.name "gateway") (eq $app.name "identity-service") (eq $app.name "audit-service") }}
             - name: SPRING_DATA_REDIS_HOST
               valueFrom: { configMapKeyRef: { name: aetheris-config, key: SPRING_DATA_REDIS_HOST } }
             - name: SPRING_DATA_REDIS_PORT

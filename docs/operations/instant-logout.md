@@ -21,10 +21,26 @@ malformed value: 503). Logout surfaces a Redis write failure so the client can
 retry; refresh-token reuse logs it and still revokes the sessions in
 PostgreSQL.
 
+## Direct ports (User and Audit)
+
+User and Audit verify the bearer token themselves and no longer rely on the
+Gateway alone. Right after the signature, issuer, audience and lifetime checks
+(before role and scope checks, the same order as the Gateway) the filter reads
+`aetheris:auth:not-before:<uid>` from Redis and returns 401 `Session revoked`
+when the signed `iat` is earlier. Same safety rules: only signature-verified
+tokens cost a lookup, no cached allow decision, Redis command timeout 500 ms,
+and fail closed: a lookup error, timeout or malformed value returns 503. The
+filter's Spring constructor requires the lookup, and there is no setting that
+turns it off. This is a separate production hook; the B62-G5 test-only seam is
+unchanged and stays disabled. Audit gained a Redis dependency, connection
+settings and (Compose, Helm) network access to Redis; Helm now also gives
+Identity its Redis settings and network access, which #487 needed.
+
 ## Known gaps
 
-- Gateway traffic only; direct service ports (loopback/internal) still accept
-  a token until it expires (15 minutes by default).
+- Direct ports: User (8081) and Audit (8083) now enforce the same cutoff in
+  their own `DirectApiJwtFilter` (see below). The AI runtime's direct port does
+  not yet; it accepts a token until it expires (15 minutes by default).
 - Redis is not durable; acceptable because every cutoff is only needed until
   the tokens it covers expire (at most one hour).
 - Logging out one device forces the account's other devices to refresh once.
@@ -33,6 +49,6 @@ PostgreSQL.
 
 ## Proof
 
-`core-runtime-proof` check `auth.logout-revokes-access-tokens`; Gateway unit
+`core-runtime-proof` check `auth.logout-revokes-access-tokens` (Gateway and the direct User and Audit ports); Gateway unit
 tests `SessionCutoffFilterTest` (revoked, allowed, fail-closed, downstream
-errors not masked).
+errors not masked); `DirectApiSessionCutoffTest` in User and Audit.

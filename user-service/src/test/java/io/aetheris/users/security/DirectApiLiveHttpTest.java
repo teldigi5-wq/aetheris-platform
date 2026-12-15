@@ -46,6 +46,9 @@ class DirectApiLiveHttpTest {
   private int port;
   @MockitoBean
   private UserService service;
+  // No Redis in unit-level HTTP tests; the cutoff lookup has its own tests.
+  @MockitoBean
+  private SessionCutoffLookup cutoffs;
 
   private String bearer(String role, List<String> scopes, Object uid, Instant expiry) {
     return "Bearer " + Jwts.builder()

@@ -66,6 +66,10 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
                         long signedIssuedAtEpoch) throws Exception;
     }
     private final TestOnlyRevocationDecision b62g5TestOnlyDecision;
+    // Production instant-logout hook (distinct from the test-only seam above):
+    // the same per-account not-before cutoff the Gateway enforces. The Spring
+    // constructor requires it; only test constructors may leave it null.
+    private final SessionCutoffLookup cutoffs;
     private static final String ROOT = "/api/users";
 
     @Autowired
@@ -77,9 +81,28 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
             @Value("${aetheris.jwt.kid:}") String kid,
             @Value("${aetheris.jwt.rsa-previous-public-key-x509-base64:}") String previousPublicKey,
             @Value("${aetheris.jwt.previous-kid:}") String previousKid,
-            @Value("${aetheris.jwt.previous-key-not-after-epoch-seconds:}") String previousNotAfter) {
+            @Value("${aetheris.jwt.previous-key-not-after-epoch-seconds:}") String previousNotAfter,
+            SessionCutoffLookup cutoffs) {
+        this(secret, issuer, audience, mode, publicKey, kid, previousPublicKey,
+            previousKid, previousNotAfter, Objects.requireNonNull(cutoffs, "cutoffs"), Clock.systemUTC());
+    }
+
+    // Legacy nine-argument construction used by contract helpers and tests: no
+    // cutoff lookup. Spring never uses it; only the @Autowired constructor above.
+    public DirectApiJwtFilter(String secret, String issuer, String audience, String mode,
+            String publicKey, String kid, String previousPublicKey,
+            String previousKid, String previousNotAfter) {
         this(secret, issuer, audience, mode, publicKey, kid, previousPublicKey,
             previousKid, previousNotAfter, Clock.systemUTC());
+    }
+
+    // Test construction with an injected cutoff lookup and clock.
+    DirectApiJwtFilter(String secret, String issuer, String audience, String mode,
+            String publicKey, String kid, String previousPublicKey,
+            String previousKid, String previousNotAfter, SessionCutoffLookup cutoffs,
+            Clock clock) {
+        this(secret, issuer, audience, mode, publicKey, kid, previousPublicKey,
+            previousKid, previousNotAfter, clock, null, cutoffs);
     }
 
     // Explicit injectable clock for deterministic deadline regressions; production
@@ -97,6 +120,15 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
             String publicKey, String kid, String previousPublicKey,
             String previousKid, String previousNotAfter, Clock clock,
             TestOnlyRevocationDecision injectedDecision) {
+        this(secret, issuer, audience, mode, publicKey, kid, previousPublicKey,
+            previousKid, previousNotAfter, clock, injectedDecision, null);
+    }
+
+    private DirectApiJwtFilter(String secret, String issuer, String audience, String mode,
+            String publicKey, String kid, String previousPublicKey,
+            String previousKid, String previousNotAfter, Clock clock,
+            TestOnlyRevocationDecision injectedDecision, SessionCutoffLookup cutoffs) {
+        this.cutoffs = cutoffs;
         if (injectedDecision != null && !"rs256".equals(mode)) {
             throw new IllegalArgumentException("Revocation proof requires RS256 signing");
         }
@@ -324,6 +356,25 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
         } catch (Exception exception) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid bearer token");
             return;
+        }
+
+        // Instant logout on the direct port: decided as soon as the token is verified,
+        // in the same order as the Gateway. Only signature-verified tokens cost a
+        // lookup; no cached allow decision; any failure denies (fail closed).
+        if (cutoffs != null) {
+            Object signedUid = claims.get("uid"); // validated positive and integral above
+            long accountId = signedUid instanceof Integer value ? value.longValue() : ((Long) signedUid).longValue();
+            final long notBefore;
+            try {
+                notBefore = cutoffs.notBefore(accountId);
+            } catch (Exception lookupUnavailable) {
+                response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Session state unavailable");
+                return;
+            }
+            if (claims.getIssuedAt().toInstant().getEpochSecond() < notBefore) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session revoked");
+                return;
+            }
         }
 
         Object role = claims.get("role");

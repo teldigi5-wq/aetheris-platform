@@ -448,6 +448,10 @@ def main() -> int:
         for label, headers in (("original", admin_headers), ("second", second_headers)):
             status, _ = http_json("GET", "http://127.0.0.1:8080/api/users", headers=headers)
             expect_status(status, 200, f"{label} administrator token before logout")
+            # The direct ports (no Gateway) accept the same token until logout.
+            for port, path in ((8081, "/api/users"), (8083, "/api/events")):
+                status, _ = http_json("GET", f"http://127.0.0.1:{port}{path}", headers=headers)
+                expect_status(status, 200, f"{label} administrator token on direct port {port} before logout")
         status, _ = http_json(
             "POST",
             "http://127.0.0.1:8080/api/auth/logout",
@@ -457,6 +461,10 @@ def main() -> int:
         for label, headers in (("original", admin_headers), ("second", second_headers)):
             status, _ = http_json("GET", "http://127.0.0.1:8080/api/users", headers=headers)
             expect_status(status, 401, f"{label} administrator token after logout")
+            # The same revocation must hold without the Gateway.
+            for port, path in ((8081, "/api/users"), (8083, "/api/events")):
+                status, _ = http_json("GET", f"http://127.0.0.1:{port}{path}", headers=headers)
+                expect_status(status, 401, f"{label} administrator token on direct port {port} after logout")
         # The consumer logged out earlier in this proof, so sign it in again;
         # its fresh token postdates its own cutoff and is untouched by the admin's.
         status, consumer = http_json(

@@ -119,10 +119,10 @@ class DockerComposeSecurityBoundary(unittest.TestCase):
                 self.assertEqual(command[command.index("--requirepass")+1], env["AETHERIS_REDIS_PASSWORD"])
                 self.assertEqual(redis["environment"]["REDISCLI_AUTH"], env["AETHERIS_REDIS_PASSWORD"])
                 self.assertFalse(redis.get("ports"), "Redis must not be host-published")
-                for client in ("gateway", "user-service"):
+                for client in ("gateway", "user-service", "identity-service", "audit-service"):
                     self.assertEqual(svc[client]["environment"]["SPRING_DATA_REDIS_PASSWORD"],
                                      env["AETHERIS_REDIS_PASSWORD"])
-        for service in ("gateway", "user-service"):
+        for service in ("gateway", "user-service", "identity-service", "audit-service"):
             yaml=(ROOT/service/"src/main/resources/application.yml").read_text("utf-8")
             self.assertIn("password: ${SPRING_DATA_REDIS_PASSWORD}", yaml)
             self.assertNotIn("password: ${SPRING_DATA_REDIS_PASSWORD:}", yaml)
