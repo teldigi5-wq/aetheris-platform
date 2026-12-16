@@ -60,7 +60,7 @@ jobs:
           import sys
           expected={
               "postgres":(5432,{"user-service","identity-service","audit-service"}),
-              "redis":(6379,{"user-service","gateway"}),
+              "redis":(6379,{"user-service","gateway","identity-service","audit-service"}),
               "rabbitmq":(5672,{"user-service","audit-service"}),
               "user-service":(8081,{"gateway"}),
               "identity-service":(8082,{"gateway"}),
