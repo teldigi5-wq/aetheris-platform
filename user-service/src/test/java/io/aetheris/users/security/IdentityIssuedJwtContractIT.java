@@ -31,6 +31,9 @@ class IdentityIssuedJwtContractIT {
 
     @MockitoBean
     private UserService service;
+  // No Redis in unit-level HTTP tests; the cutoff lookup has its own tests.
+  @MockitoBean
+  private SessionCutoffLookup cutoffs;
 
     private final HttpClient http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5)).build();
