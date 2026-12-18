@@ -122,6 +122,15 @@ class DockerComposeSecurityBoundary(unittest.TestCase):
                 for client in ("gateway", "user-service", "identity-service", "audit-service"):
                     self.assertEqual(svc[client]["environment"]["SPRING_DATA_REDIS_PASSWORD"],
                                      env["AETHERIS_REDIS_PASSWORD"])
+                # The AI runtime (not part of the core compose) enforces the logout
+                # cutoff on its own port, so it must reach the same authenticated Redis.
+                runtime=svc.get("orchestrator-service")
+                if runtime:
+                    renv=runtime["environment"]
+                    self.assertEqual(renv["SPRING_DATA_REDIS_HOST"], "redis")
+                    self.assertEqual(str(renv["SPRING_DATA_REDIS_PORT"]), "6379")
+                    self.assertEqual(renv["SPRING_DATA_REDIS_PASSWORD"], env["AETHERIS_REDIS_PASSWORD"])
+                    self.assertEqual(runtime["depends_on"]["redis"]["condition"], "service_healthy")
         for service in ("gateway", "user-service", "identity-service", "audit-service"):
             yaml=(ROOT/service/"src/main/resources/application.yml").read_text("utf-8")
             self.assertIn("password: ${SPRING_DATA_REDIS_PASSWORD}", yaml)

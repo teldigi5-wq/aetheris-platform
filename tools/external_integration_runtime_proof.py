@@ -184,7 +184,7 @@ def write_report(
 
 
 
-def _developer_headers(label: str, suffix: str) -> dict[str, str]:
+def _developer_session(label: str, suffix: str) -> dict:
     """Register a disposable CI account, promote it to DEVELOPER in the isolated
     PostgreSQL fixture (no application route grants it), and log in normally so
     Identity issues a signed token with orchestrator:read and orchestrator:write."""
@@ -207,7 +207,11 @@ def _developer_headers(label: str, suffix: str) -> dict[str, str]:
     status, login = http_json("POST", "http://127.0.0.1:8080/api/auth/login", {"email": email, "password": password})
     if status != 200 or not isinstance(login, dict) or not isinstance(login.get("accessToken"), str):
         raise AssertionError(f"{label} login failed: HTTP {status}")
-    return {"Authorization": f"Bearer {login['accessToken']}"}
+    return login
+
+
+def _developer_headers(label: str, suffix: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {_developer_session(label, suffix)['accessToken']}"}
 
 
 def _prove_task_owner_isolation(direct_base: str) -> None:
@@ -237,6 +241,26 @@ def _prove_task_owner_isolation(direct_base: str) -> None:
                               headers={**alice, "Accept": "text/event-stream"})[0]
     if stream_status != 404:
         raise AssertionError(f"global live event stream is not closed: HTTP {stream_status}")
+    # Instant logout must reach the runtime's own port, not only the Gateway
+    # (runtime >= b465f621). A fresh account logs out; its still-unexpired access
+    # token is then refused by the Gateway (401) and by the runtime (uniform 404).
+    session = _developer_session("logout-direct", "dave")
+    dave = {"Authorization": f"Bearer {session['accessToken']}"}
+    status, task = http_json("POST", gateway + "/api/orchestrator/tasks",
+                             {"title": "logout direct port proof", "command": "noop"}, headers=dave)
+    if status != 200 or not isinstance(task, dict) or not task.get("id"):
+        raise AssertionError(f"logout proof task creation failed: HTTP {status} {task!r}")
+    dave_path = "/api/orchestrator/tasks/" + task["id"]
+    for base in (gateway, direct_base):
+        if http_json("GET", base + dave_path, headers=dave)[0] != 200:
+            raise AssertionError(f"signed-in account cannot read its task via {base}")
+    status, _ = http_json("POST", gateway + "/api/auth/logout", {"refreshToken": session["refreshToken"]})
+    if status != 204:
+        raise AssertionError(f"logout failed: HTTP {status}")
+    if http_json("GET", gateway + dave_path, headers=dave)[0] != 401:
+        raise AssertionError("the Gateway accepted a logged-out access token")
+    if http_json("GET", direct_base + dave_path, headers=dave)[0] != 404:
+        raise AssertionError("the runtime direct port accepted a logged-out access token")
 
 
 def _prove_org_task_sharing(direct_base: str) -> None:
