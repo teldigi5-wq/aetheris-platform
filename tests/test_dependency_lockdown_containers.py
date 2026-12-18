@@ -69,7 +69,7 @@ class NodeSecurityPinConsistencyTests(unittest.TestCase):
         self.assertEqual(version, lock["packages"][""]["engines"]["node"])
         self.assertEqual(version, contract["toolchain"]["node"])
         self.assertEqual(manifest["devDependencies"], lock["packages"][""]["devDependencies"])
-        for dependency, patched_version in (("vite", "8.3.5"), ("source-map-js", "1.2.2")):
+        for dependency, patched_version in (("vite", "8.4.4"), ("source-map-js", "1.2.2")):
             entry = lock["packages"][f"node_modules/{dependency}"]
             self.assertEqual(patched_version, entry["version"])
             self.assertRegex(entry.get("integrity", ""), r"^sha(?:256|384|512)-")
