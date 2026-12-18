@@ -133,8 +133,14 @@ services:
       AETHERIS_LOCAL_MODEL: ${AETHERIS_LOCAL_MODEL:-qwen2.5:3b}
       AETHERIS_CONNECTOR_SECRET_RUNTIME_GENERIC: ${AETHERIS_CONNECTOR_SECRET_RUNTIME_GENERIC:-}
       AETHERIS_CONNECTOR_SECRET_RUNTIME_GITHUB: ${AETHERIS_CONNECTOR_SECRET_RUNTIME_GITHUB:-}
+      # Runtime >= b465f621 enforces the Identity logout cutoff on its own port.
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ${AETHERIS_REDIS_PASSWORD:?Set AETHERIS_REDIS_PASSWORD to a unique Redis secret}
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "127.0.0.1:8090:8090"

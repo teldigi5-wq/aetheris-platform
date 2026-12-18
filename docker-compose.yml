@@ -115,9 +115,9 @@ services:
       - "127.0.0.1:8083:8083"
 
   orchestrator-service:
-    image: ${AETHERIS_AI_RUNTIME_IMAGE:-aetheris-ai-runtime:f0e317b894105566382fdb0a961f9649239e6ec4}
+    image: ${AETHERIS_AI_RUNTIME_IMAGE:-aetheris-ai-runtime:b465f62112d1c709586f02b188cb07349bde6d37}
     build:
-      context: https://github.com/teldigi5-wq/aetheris-ai-runtime.git#f0e317b894105566382fdb0a961f9649239e6ec4:orchestrator-service
+      context: https://github.com/teldigi5-wq/aetheris-ai-runtime.git#b465f62112d1c709586f02b188cb07349bde6d37:orchestrator-service
     environment:
       ORCHESTRATOR_PORT: 8090
       # Runtime >= d47aa84f verifies the Platform Identity token itself (issue #23).
@@ -131,8 +131,14 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${AETHERIS_POSTGRES_PASSWORD:?Set AETHERIS_POSTGRES_PASSWORD to a unique local secret}
       AETHERIS_CONNECTOR_SECRET_RUNTIME_GENERIC: ${AETHERIS_CONNECTOR_SECRET_RUNTIME_GENERIC:-}
       AETHERIS_CONNECTOR_SECRET_RUNTIME_GITHUB: ${AETHERIS_CONNECTOR_SECRET_RUNTIME_GITHUB:-}
+      # Runtime >= b465f621 enforces the Identity logout cutoff on its own port.
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ${AETHERIS_REDIS_PASSWORD:?Set AETHERIS_REDIS_PASSWORD to a unique Redis secret}
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "127.0.0.1:8090:8090"
