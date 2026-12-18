@@ -346,6 +346,12 @@ def main() -> int:
         # Inherit the validated secret by environment name; never put it in
         # docker CLI argv, exception messages, or CI logs.
         os.environ["SPRING_DATASOURCE_PASSWORD"] = RUNTIME_DATASOURCE_PASSWORD
+        # Runtime >= b465f621 reads the Identity logout cutoff from the same
+        # authenticated Redis (compose network host "redis").
+        redis_password = os.environ.get("AETHERIS_REDIS_PASSWORD", "")
+        if not redis_password:
+            raise AssertionError("AETHERIS_REDIS_PASSWORD is required for the external runtime")
+        os.environ["SPRING_DATA_REDIS_PASSWORD"] = redis_password
         run(
             [
                 "docker",
@@ -365,6 +371,12 @@ def main() -> int:
                 "SPRING_DATASOURCE_PASSWORD",
                 "-e",
                 "AETHERIS_JWT_SECRET",  # runtime verifies tokens itself (issue #23)
+                "-e",
+                "SPRING_DATA_REDIS_HOST=redis",
+                "-e",
+                "SPRING_DATA_REDIS_PORT=6379",
+                "-e",
+                "SPRING_DATA_REDIS_PASSWORD",
                 RUNTIME_IMAGE,
             ]
         )
