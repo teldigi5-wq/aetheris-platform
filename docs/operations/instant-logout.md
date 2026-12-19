@@ -36,11 +36,17 @@ unchanged and stays disabled. Audit gained a Redis dependency, connection
 settings and (Compose, Helm) network access to Redis; Helm now also gives
 Identity its Redis settings and network access, which #487 needed.
 
+The AI runtime (a separate repository, certified here from b465f621) does the
+same in `OwnerlessTaskMissionHttpFilter`, with the runtime's uniform no-store
+404 for a revoked token and 503 when the lookup fails. When owner tokens are
+enabled the runtime refuses to start without the lookup. Compose gives the
+runtime container the same authenticated Redis; Helm does not deploy the runtime.
+
 ## Known gaps
 
-- Direct ports: User (8081) and Audit (8083) now enforce the same cutoff in
-  their own `DirectApiJwtFilter` (see below). The AI runtime's direct port does
-  not yet; it accepts a token until it expires (15 minutes by default).
+- Direct ports: User (8081), Audit (8083) and the AI runtime (8090, runtime
+  b465f621 and later) enforce the same cutoff in their own filters (see below).
+  No service port accepts a logged-out token any more.
 - Redis is not durable; acceptable because every cutoff is only needed until
   the tokens it covers expire (at most one hour).
 - Logging out one device forces the account's other devices to refresh once.
@@ -49,6 +55,6 @@ Identity its Redis settings and network access, which #487 needed.
 
 ## Proof
 
-`core-runtime-proof` check `auth.logout-revokes-access-tokens` (Gateway and the direct User and Audit ports); Gateway unit
+`core-runtime-proof` check `auth.logout-revokes-access-tokens` (Gateway and the direct User and Audit ports) and, in the owner-isolation proofs, the runtime's direct port; Gateway unit
 tests `SessionCutoffFilterTest` (revoked, allowed, fail-closed, downstream
 errors not masked); `DirectApiSessionCutoffTest` in User and Audit.
