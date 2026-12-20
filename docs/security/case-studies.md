@@ -256,6 +256,59 @@ start and the existing-data path, not just the empty database.
 
 ---
 
+## 9. A logged-out token still worked on the services' own ports
+
+**PRs:** [#487](https://github.com/teldigi5-wq/aetheris-platform/pull/487) (instant logout),
+[#495](https://github.com/teldigi5-wq/aetheris-platform/pull/495) (User and Audit),
+runtime [#313](https://github.com/teldigi5-wq/aetheris-ai-runtime/pull/313) (AI runtime),
+[#498](https://github.com/teldigi5-wq/aetheris-platform/pull/498) (certification) ·
+**Severity:** medium (revocation bypass for anyone who can reach a service port)
+
+**What was wrong.** Access tokens last up to an hour, so logging out did not end a session.
+#487 fixed that: Identity writes a "not before" time to Redis on logout and on refresh-token
+reuse, and the Gateway rejects any token issued earlier. But the Gateway is only one way in.
+User (8081), Audit (8083) and the AI runtime (8090) verify the JWT themselves, and none of
+them knew about the cutoff, so a token the Gateway rejected after logout was still accepted
+on those ports.
+
+**Proof (written before the fix).** `DirectApiSessionCutoffTest` for User and Audit, and
+`OwnerSessionCutoffTest` for the runtime, fail without the change. The Docker proof
+`auth.logout-revokes-access-tokens` now logs out and then calls the Gateway and the direct
+User and Audit ports with the same token. The owner-isolation proof does the same for the
+runtime: Gateway 401, runtime 404.
+
+**Fix.** The same check in each service's own filter, right after signature verification
+and before scope checks (the Gateway's order):
+- A revoked token gets 401 on User and Audit and the runtime's uniform no-store 404.
+- Fail closed: a Redis error, timeout or malformed value returns 503. Allow decisions are
+  never cached, and only signature-verified tokens cost a lookup.
+- The lookup is a required constructor argument with no off switch. The runtime refuses to
+  start with owner tokens enabled and no lookup.
+- The test-only revocation seam stays disabled. This is a separate production hook.
+
+**Trade-offs.** Redis is not durable, which is acceptable because a cutoff only matters until
+the tokens it covers expire (at most an hour). A new login in the same second as a logout is
+rejected once (one-second `iat` precision). Logging out one device makes the account's other
+devices refresh once.
+
+**Lesson.** A security control placed at the edge protects only what goes through the edge.
+When every service verifies tokens itself, every service also has to honour revocation, and
+the proof has to try each port, not just the front door.
+
+---
+
+## Design note: organizations and projects (tenancy)
+
+Not a bug, but a likely design question. Tokens carry the active organization and the
+account's role in it (OWNER, ADMIN or MEMBER). Identity owns organizations and members; the
+runtime checks the claim itself, so it never trusts a header. The agreed rule for AI tasks
+in an organization: every member can see them, and only the creator or an OWNER/ADMIN can
+change them. The dashboard mirrors the role rules only to show or hide buttons; the server
+enforces them. Known limits: the active organization is stored per account, so switching it
+affects every device, and projects inside the runtime (step 4 of 4) are not built yet.
+
+---
+
 ## Supply-chain work in the same period
 
 - **Blind spot closed** ([#464](https://github.com/teldigi5-wq/aetheris-platform/pull/464)).
