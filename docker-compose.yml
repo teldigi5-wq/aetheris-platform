@@ -115,9 +115,9 @@ services:
       - "127.0.0.1:8083:8083"
 
   orchestrator-service:
-    image: ${AETHERIS_AI_RUNTIME_IMAGE:-aetheris-ai-runtime:b465f62112d1c709586f02b188cb07349bde6d37}
+    image: ${AETHERIS_AI_RUNTIME_IMAGE:-aetheris-ai-runtime:e1da5e0316f85100c2af45f76e28f21be0f610d2}
     build:
-      context: https://github.com/teldigi5-wq/aetheris-ai-runtime.git#b465f62112d1c709586f02b188cb07349bde6d37:orchestrator-service
+      context: https://github.com/teldigi5-wq/aetheris-ai-runtime.git#e1da5e0316f85100c2af45f76e28f21be0f610d2:orchestrator-service
     environment:
       ORCHESTRATOR_PORT: 8090
       # Runtime >= d47aa84f verifies the Platform Identity token itself (issue #23).
