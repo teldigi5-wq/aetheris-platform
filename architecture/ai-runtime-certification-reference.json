@@ -9,18 +9,18 @@
   "destination_runtime": {
     "repository": "teldigi5-wq/aetheris-ai-runtime",
     "branch": "main",
-    "certified_sha": "b465f62112d1c709586f02b188cb07349bde6d37",
+    "certified_sha": "e1da5e0316f85100c2af45f76e28f21be0f610d2",
     "canonical_ci_status": "6_OF_6_SUCCESS",
-    "release_tag": "runtime-b465f62112d1c709586f02b188cb07349bde6d37",
-    "image_ref": "aetheris-ai-runtime:b465f62112d1c709586f02b188cb07349bde6d37",
-    "image_archive": "aetheris-ai-runtime-b465f62112d1c709586f02b188cb07349bde6d37.tar.gz",
-    "image_archive_sha256": "bc8e3789a6bf73c467c887b7f1fbf9ffb2fb7aca781566bd4ace1fb73f9e9229",
+    "release_tag": "runtime-e1da5e0316f85100c2af45f76e28f21be0f610d2",
+    "image_ref": "aetheris-ai-runtime:e1da5e0316f85100c2af45f76e28f21be0f610d2",
+    "image_archive": "aetheris-ai-runtime-e1da5e0316f85100c2af45f76e28f21be0f610d2.tar.gz",
+    "image_archive_sha256": "87f3f5c78ee8280ebde7d51814162bed46e3ffda14e966000b267b2d9626bba8",
     "artifact_evidence_class": "HOSTED_RUNTIME_ARTIFACT",
     "registry_publication_claim": false,
     "release_publication": "OWNER_AUTHORIZED_PRERELEASE",
-    "image_provenance_run": "https://github.com/teldigi5-wq/aetheris-ai-runtime/actions/runs/49976774169",
-    "image_id": "sha256:fe6e6253e2e6d287b689ec66f27014925e7a3dab348f918b7723fe54d0fb6859",
-    "release_authorization_run": "https://github.com/teldigi5-wq/aetheris-ai-runtime/actions/runs/50211638503"
+    "image_provenance_run": "https://github.com/teldigi5-wq/aetheris-ai-runtime/actions/runs/50573957034",
+    "image_id": "sha256:a499a7589616d97a77eba017cb53679cae398900a775f26969a7e80f0c361535",
+    "release_authorization_run": "https://github.com/teldigi5-wq/aetheris-ai-runtime/actions/runs/50715483230"
   },
   "runtime_owned_roots": [
     "orchestrator-service",
@@ -49,6 +49,13 @@
     "live_money_execution_claim": false
   },
   "previous_certifications": [
+    {
+      "certified_sha": "b465f62112d1c709586f02b188cb07349bde6d37",
+      "release_tag": "runtime-b465f62112d1c709586f02b188cb07349bde6d37",
+      "image_archive_sha256": "bc8e3789a6bf73c467c887b7f1fbf9ffb2fb7aca781566bd4ace1fb73f9e9229",
+      "role": "Logout cutoff enforced on the runtime direct port (runtime #313)",
+      "superseded_reason": "Organization projects as a narrowing task label (runtime #314, tenancy 4/4)"
+    },
     {
       "certified_sha": "f0e317b894105566382fdb0a961f9649239e6ec4",
       "release_tag": "runtime-f0e317b894105566382fdb0a961f9649239e6ec4",

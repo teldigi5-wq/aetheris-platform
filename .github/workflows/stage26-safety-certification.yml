@@ -50,7 +50,7 @@ jobs:
           integrity = json.loads(Path('build/stage26/evidence-integrity.json').read_text())
           catalog = json.loads(Path('build/stage26/catalog-1.json').read_text())
           runtime = json.loads(Path('architecture/ai-runtime-certification-reference.json').read_text())
-          expected_runtime = 'b465f62112d1c709586f02b188cb07349bde6d37'
+          expected_runtime = 'e1da5e0316f85100c2af45f76e28f21be0f610d2'
 
           assert integrity['status'] == 'PASS', integrity
           assert integrity['physicalPcStatus'] == 'BLOCKED_PENDING_HARDWARE', integrity

@@ -10,8 +10,8 @@ preflight = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
 SPEC.loader.exec_module(preflight)
 
-EXPECTED_RUNTIME_SHA = "b465f62112d1c709586f02b188cb07349bde6d37"
-EXPECTED_RUNTIME_ARCHIVE_SHA256 = "bc8e3789a6bf73c467c887b7f1fbf9ffb2fb7aca781566bd4ace1fb73f9e9229"
+EXPECTED_RUNTIME_SHA = "e1da5e0316f85100c2af45f76e28f21be0f610d2"
+EXPECTED_RUNTIME_ARCHIVE_SHA256 = "87f3f5c78ee8280ebde7d51814162bed46e3ffda14e966000b267b2d9626bba8"
 
 
 class FirstBootPreflightTests(unittest.TestCase):
