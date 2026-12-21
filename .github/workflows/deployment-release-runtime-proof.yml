@@ -94,8 +94,8 @@ jobs:
 
           report = json.loads(Path('build-evidence/runtime/deployment-release-runtime-report.json').read_text())
           manifest = json.loads(Path('build-evidence/runtime/deployment-release-manifest.json').read_text())
-          expected_runtime = 'b465f62112d1c709586f02b188cb07349bde6d37'
-          expected_archive = 'bc8e3789a6bf73c467c887b7f1fbf9ffb2fb7aca781566bd4ace1fb73f9e9229'
+          expected_runtime = 'e1da5e0316f85100c2af45f76e28f21be0f610d2'
+          expected_archive = '87f3f5c78ee8280ebde7d51814162bed46e3ffda14e966000b267b2d9626bba8'
           assert report['status'] == 'PASS', report
           assert report['evidence_class'] == 'HOSTED_RUNTIME', report
           assert report['physical_pc_validation'] is False, report
@@ -202,7 +202,7 @@ jobs:
       - name: Bind certified runtime image to core boundary proof
         run: |
           set -euo pipefail
-          test "$AETHERIS_AI_RUNTIME_REVISION" = "b465f62112d1c709586f02b188cb07349bde6d37"
+          test "$AETHERIS_AI_RUNTIME_REVISION" = "e1da5e0316f85100c2af45f76e28f21be0f610d2"
           echo "AETHERIS_EXTERNAL_ORCHESTRATOR_IMAGE=$AETHERIS_AI_RUNTIME_IMAGE" >> "$GITHUB_ENV"
           docker image inspect "$AETHERIS_AI_RUNTIME_IMAGE" --format 'certified external runtime image={{.Id}}'
 
@@ -222,7 +222,7 @@ jobs:
           import json
           from pathlib import Path
 
-          expected_runtime = 'b465f62112d1c709586f02b188cb07349bde6d37'
+          expected_runtime = 'e1da5e0316f85100c2af45f76e28f21be0f610d2'
           report = json.loads(Path('build-evidence/runtime/core-deployment-boundary-report.json').read_text())
           assert report['status'] == 'PASS', report
           assert report['evidence_class'] == 'HOSTED_RUNTIME', report

@@ -10,7 +10,7 @@ A GitHub release is a source/distribution milestone. It must not silently become
 - Platform stable branch: protected `main`
 - Stage 27 canonical development-line marker: `feature/syntra-aetheris-foundation-v2`
 - AI runtime source owner: `teldigi5-wq/aetheris-ai-runtime`
-- Platform-recorded certified runtime checkpoint: `b465f62112d1c709586f02b188cb07349bde6d37`
+- Platform-recorded certified runtime checkpoint: `e1da5e0316f85100c2af45f76e28f21be0f610d2`
 - Java service image trust mitigation (9 November 2026): isolated vendor-patched Temurin 21.0.13+9 review candidate; not yet merged, deployed or host/toolchain-verified. See `docs/java-container-trust-20261109.md`.
 - Software license: **Apache License 2.0** for both Aetheris source-owner repositories
 - Physical-machine status: `BLOCKED_PENDING_HARDWARE`

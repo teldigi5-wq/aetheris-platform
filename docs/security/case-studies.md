@@ -305,7 +305,7 @@ runtime checks the claim itself, so it never trusts a header. The agreed rule fo
 in an organization: every member can see them, and only the creator or an OWNER/ADMIN can
 change them. The dashboard mirrors the role rules only to show or hide buttons; the server
 enforces them. Known limits: the active organization is stored per account, so switching it
-affects every device, and projects inside the runtime (step 4 of 4) are not built yet.
+affects every device. Projects inside the runtime (step 4 of 4) are a narrowing label on tasks: the runtime stores the project id and filters by it, but does not verify the project exists, because access always comes from the verified organization and role, so a made-up id reveals nothing.
 
 ---
 

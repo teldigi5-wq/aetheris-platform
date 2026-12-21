@@ -301,6 +301,25 @@ def _prove_org_task_sharing(direct_base: str) -> None:
     status, _ = http_json("POST", gateway + path + "/transition", {"state": "CANCELLED"}, headers=switched["bob"])
     if status != 403:
         raise AssertionError(f"a plain member changed another member's task: HTTP {status}")
+    # Runtime >= e1da5e03: a project is a narrowing label inside the organization.
+    status, project = http_json("POST", f"{gateway}/api/orgs/{org['id']}/projects",
+                                {"name": "Proof project"}, headers=switched["alice"])
+    if status != 201 or not isinstance(project, dict) or not project.get("id"):
+        raise AssertionError(f"project creation failed: HTTP {status}")
+    status, labelled = http_json("POST", gateway + "/api/orchestrator/tasks",
+                                 {"title": "project task", "command": "noop", "projectId": project["id"]},
+                                 headers=switched["alice"])
+    if status != 200 or not isinstance(labelled, dict) or labelled.get("projectId") != project["id"]:
+        raise AssertionError(f"project task creation failed: HTTP {status} {labelled!r}")
+    project_list = f"/api/orchestrator/tasks?projectId={project['id']}"
+    for base in (gateway, direct_base):
+        status, listed = http_json("GET", base + project_list, headers=switched["bob"])
+        ids = [item.get("id") for item in (listed or [])] if status == 200 else []
+        if status != 200 or labelled["id"] not in ids or task["id"] in ids:
+            raise AssertionError(f"the project filter did not narrow the list via {base}: HTTP {status}")
+        status, listed = http_json("GET", base + project_list, headers=carol)
+        if status != 200 or any(item.get("id") == labelled["id"] for item in (listed or [])):
+            raise AssertionError(f"another organization saw the project's task via {base}")
 
 def main() -> int:
     checks: dict[str, str] = {}

@@ -77,7 +77,7 @@
   ],
   "external_ai_runtime": {
     "repository": "teldigi5-wq/aetheris-ai-runtime",
-    "certified_sha": "b465f62112d1c709586f02b188cb07349bde6d37",
+    "certified_sha": "e1da5e0316f85100c2af45f76e28f21be0f610d2",
     "certification_reference": "architecture/ai-runtime-certification-reference.json",
     "service": "orchestrator-service",
     "port": 8090,
