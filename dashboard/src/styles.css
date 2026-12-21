@@ -4,3 +4,4 @@
 .orgSwitcher{display:flex;flex-wrap:wrap;gap:8px}
 .orgSwitcher .miniButton.active{outline:2px solid currentColor}
 .plainList{margin:0;padding-left:18px}
+.panel .projectFilter{margin:0}.panel .projectFilter select{width:auto;max-width:180px;padding:5px 8px;font-size:11px}
