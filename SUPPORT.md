@@ -1,5 +1,16 @@
 # Aetheris Support Guide
 
+## Find the right starting point
+
+| Need | Resource |
+|---|---|
+| Run the platform locally | [Demo guide](docs/demo-guide.md) |
+| Understand service boundaries | [Architecture](docs/architecture.md) |
+| Deploy to Kubernetes | [Kubernetes guide](docs/kubernetes.md) |
+| Inspect telemetry | [Observability guide](docs/observability.md) |
+| Report a vulnerability | [Security policy](SECURITY.md) |
+| Contribute a fix | [Contribution guide](CONTRIBUTING.md) |
+
 This repository is primarily an engineering portfolio and development platform. Support is community-style rather than a guaranteed service-level offering.
 
 ## Before opening an issue
