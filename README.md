@@ -2,6 +2,8 @@
 
 # Aetheris Platform
 
+<img src="docs/assets/aetheris-banner.svg" alt="Aetheris Platform — open-source foundations for secure, observable distributed systems" width="100%" />
+
 **Open-source foundations for secure, observable distributed systems.**
 
 Java 21 · Spring Boot 4 · React · Event-driven infrastructure
