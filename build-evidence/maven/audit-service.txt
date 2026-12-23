@@ -21,9 +21,9 @@ io.aetheris:aetheris-audit-service:jar:0.4.0-SNAPSHOT
 |  +- org.springframework.boot:spring-boot-starter-tomcat:jar:4.1.1:compile
 |  |  +- org.springframework.boot:spring-boot-starter-tomcat-runtime:jar:4.1.1:compile
 |  |  |  +- org.springframework.boot:spring-boot-web-server:jar:4.1.1:compile
-|  |  |  +- org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.27:compile
-|  |  |  +- org.apache.tomcat.embed:tomcat-embed-el:jar:11.0.27:compile
-|  |  |  \- org.apache.tomcat.embed:tomcat-embed-websocket:jar:11.0.27:compile
+|  |  |  +- org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.29:compile
+|  |  |  +- org.apache.tomcat.embed:tomcat-embed-el:jar:11.0.29:compile
+|  |  |  \- org.apache.tomcat.embed:tomcat-embed-websocket:jar:11.0.29:compile
 |  |  \- org.springframework.boot:spring-boot-tomcat:jar:4.1.1:compile
 |  +- org.springframework.boot:spring-boot-http-converter:jar:4.1.1:compile
 |  |  +- org.springframework.boot:spring-boot:jar:4.1.1:compile
