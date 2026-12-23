@@ -2,7 +2,13 @@
 
 # Aetheris Platform
 
-**A secure, observable microservices platform built with Java 21, Spring Boot 4 and React.**
+<img src="docs/assets/aetheris-banner.svg" alt="Aetheris Platform — open-source foundations for secure, observable distributed systems" width="100%" />
+
+**Open-source foundations for secure, observable distributed systems.**
+
+Java 21 · Spring Boot 4 · React · Event-driven infrastructure
+
+[Quick start](#quick-start) · [Architecture](#architecture) · [Security](#security-highlights) · [Documentation](#documentation) · [Contribute](CONTRIBUTING.md)
 
 [![Build](https://github.com/teldigi5-wq/aetheris-platform/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/teldigi5-wq/aetheris-platform/actions/workflows/build.yml)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
@@ -15,10 +21,9 @@
 
 ---
 
-## What it is
+## Overview
 
-Aetheris is a portfolio project that builds a production-style backend platform from
-the ground up and treats **security and verification as first-class features**:
+Aetheris is an actively maintained, open-source portfolio and reference platform for building and studying production-style distributed systems. It treats **security and verification as first-class features**:
 
 - **Four Spring Boot services** behind an API gateway: identity (login, JWT, refresh
   tokens), users, and an audit log fed by asynchronous events.
@@ -32,6 +37,17 @@ the ground up and treats **security and verification as first-class features**:
 A separate repository, [`aetheris-ai-runtime`](https://github.com/teldigi5-wq/aetheris-ai-runtime),
 holds the AI orchestration runtime that integrates with this platform through a versioned
 contract.
+
+## Who is it for?
+
+| Audience | Practical starting point |
+|---|---|
+| Backend developers | Explore service boundaries, authentication and event-driven auditing. |
+| Platform engineers | Examine local orchestration, Helm deployment and observability patterns. |
+| Security engineers | Study documented vulnerabilities, regression proofs and supply-chain controls. |
+| Students and contributors | Run the local demo and investigate a focused engineering problem. |
+
+Aetheris is a reference implementation, not a managed service or a production-ready distribution. See [project status](#project-status) for limitations.
 
 ## Architecture
 
@@ -202,6 +218,16 @@ require an operator security review.
 **Later**
 - [ ] Internal mTLS between services, beyond the CI prototypes
 - [ ] Production deployment after an operator security review
+
+## Get involved
+
+Start with the [demo guide](docs/demo-guide.md), then explore the [open issues](https://github.com/teldigi5-wq/aetheris-platform/issues). Documentation corrections, reproducible bug reports and focused tests are useful contributions.
+
+- [Contribution guidelines](CONTRIBUTING.md)
+- [Support and troubleshooting](SUPPORT.md)
+- [Security reporting](SECURITY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 

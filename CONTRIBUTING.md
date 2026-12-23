@@ -1,5 +1,9 @@
 # Contributing to Aetheris
 
+## First contribution
+
+New to Aetheris? Read the [architecture overview](docs/architecture.md) and follow the [demo guide](docs/demo-guide.md). Browse [open issues](https://github.com/teldigi5-wq/aetheris-platform/issues) before starting work. A focused documentation correction, reproducible bug report or regression test is a useful first contribution. Keep changes small and follow the branch and verification requirements below.
+
 Thanks for your interest in Aetheris.
 
 Aetheris is a platform-engineering project with an independently owned AI runtime. Contributions should keep both repositories understandable, testable, secure, evidence-driven and easy to explain.
