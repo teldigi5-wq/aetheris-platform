@@ -169,4 +169,34 @@ class RuntimeAudienceTokenIssuerTest {
         assertTrue(json.contains("\"alg\":\"HS256\""));
         assertFalse(json.contains("\"kid\""));
     }
+
+    @Test
+    void productionIdentityVerifiersRejectCompressionAndJwe() {
+        var pair = rsa(3072);
+        var runtime = new RuntimeAudienceTokenIssuer(config(pair), CLOCK);
+        String valid = runtime.issueForVerifiedExchange(account(Role.DEVELOPER));
+        assertNotNull(runtime.verifyOwnSignedTokenForEnrollment(valid));
+        var runtimeClaims = Jwts.parser().verifyWith(pair.getPublic())
+            .clock(() -> java.util.Date.from(CLOCK.instant())).build().parseSignedClaims(valid).getPayload();
+        String secret = randomTestSecret(46);
+        var legacy = new JwtService(secret, 300);
+        String validLegacy = legacy.issue(account(Role.ADMIN));
+        assertTrue(legacy.verify(validLegacy).isPresent());
+        var hmac = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        var legacyClaims = Jwts.parser().verifyWith(hmac).build().parseSignedClaims(validLegacy).getPayload();
+        for (var algorithm : List.of(Jwts.ZIP.DEF, Jwts.ZIP.GZIP)) {
+            String compressedRuntime = Jwts.builder().claims(runtimeClaims).header().keyId(KID).and()
+                .compressWith(algorithm).signWith(pair.getPrivate(), Jwts.SIG.RS256).compact();
+            assertThrows(IllegalStateException.class,
+                () -> runtime.verifyOwnSignedTokenForEnrollment(compressedRuntime));
+            String compressedLegacy = Jwts.builder().claims(legacyClaims)
+                .compressWith(algorithm).signWith(hmac).compact();
+            assertTrue(legacy.verify(compressedLegacy).isEmpty());
+            String encrypted = Jwts.builder().subject("synthetic@example.invalid")
+                .compressWith(algorithm)
+                .encryptWith(Jwts.ENC.A256GCM.key().build(), Jwts.ENC.A256GCM).compact();
+            assertThrows(IllegalStateException.class, () -> runtime.verifyOwnSignedTokenForEnrollment(encrypted));
+            assertTrue(legacy.verify(encrypted).isEmpty());
+        }
+    }
 }
