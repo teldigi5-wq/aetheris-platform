@@ -296,7 +296,7 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
         final String verifiedSignerKid;
         try {
             String token = headers.get(0).substring("Bearer ".length());
-            if (token.isBlank() || token.contains(" ") || token.contains("\t")) {
+            if (token.isBlank() || token.contains(" ") || token.contains("\t") || !TOKEN_SHAPE.matcher(token).matches()) {
                 throw new IllegalArgumentException("Malformed bearer token");
             }
             io.jsonwebtoken.Jws<Claims> signed;
@@ -308,20 +308,20 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
                     signed = Jwts.parser().clock(() -> Date.from(clock.instant()))
                         .clockSkewSeconds(0).verifyWith(rsaPublicKey)
                         .requireIssuer(issuer).requireAudience(audience)
-                        .build().parseSignedClaims(token);
+                        .setCompressionCodecResolver(DirectApiJwtFilter::rejectCompression).build().parseSignedClaims(token);
                 } catch (io.jsonwebtoken.JwtException invalidCurrent) {
                     if (rsaPreviousPublicKey == null
                             || !clock.instant().isBefore(previousKeyNotAfter)) throw invalidCurrent;
                     signed = Jwts.parser().clock(() -> Date.from(clock.instant()))
                         .clockSkewSeconds(0).verifyWith(rsaPreviousPublicKey)
                         .requireIssuer(issuer).requireAudience(audience)
-                        .build().parseSignedClaims(token);
+                        .setCompressionCodecResolver(DirectApiJwtFilter::rejectCompression).build().parseSignedClaims(token);
                     previousKeyVerified = true;
                 }
             } else {
                 signed = Jwts.parser().clock(() -> Date.from(clock.instant()))
                         .clockSkewSeconds(0).verifyWith(key).requireIssuer(issuer)
-                    .requireAudience(audience).build().parseSignedClaims(token);
+                    .requireAudience(audience).setCompressionCodecResolver(DirectApiJwtFilter::rejectCompression).build().parseSignedClaims(token);
             }
             if ("rs256".equals(mode) && (!"RS256".equals(signed.getHeader().getAlgorithm())
                     || (previousKeyVerified ? !rsaPreviousKid.equals(signed.getHeader().getKeyId())
@@ -426,5 +426,20 @@ public final class DirectApiJwtFilter extends OncePerRequestFilter {
     private String requiredScope(HttpServletRequest request) {
         return ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
             ? "services:read" : "services:write";
+    }
+
+    // The platform issues only compact, signed, uncompressed access tokens.
+    // Reject five-part JWE before invoking JJWT (CVE-2026-142242).
+    private static final java.util.regex.Pattern TOKEN_SHAPE =
+        java.util.regex.Pattern.compile("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+");
+
+    // JJWT 0.12.6's resolver replaces the default decompression algorithm locator.
+    // No token may opt in to decompression. Do not return a compression codec.
+    @SuppressWarnings("deprecation")
+    private static io.jsonwebtoken.CompressionCodec rejectCompression(io.jsonwebtoken.Header header) {
+        if (header.containsKey("zip") || header.containsKey("calg") || header.getCompressionAlgorithm() != null) {
+            throw new io.jsonwebtoken.UnsupportedJwtException("JWT compression is not supported");
+        }
+        return null;
     }
 }
