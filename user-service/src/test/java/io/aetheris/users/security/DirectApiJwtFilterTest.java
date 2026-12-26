@@ -186,4 +186,27 @@ class DirectApiJwtFilterTest {
         assertThrows(IllegalArgumentException.class, () ->
             new DirectApiJwtFilter(TEST_ONLY_SECRET, DirectApiJwtFilter.DEFAULT_ISSUER, ""));
     }
+
+    @Test
+    void rejectsCompressedSignedAndEncryptedTokens() throws Exception {
+        // Small synthetic fixtures, not a decompression bomb. All signed claims
+        // would otherwise satisfy the ordinary authentication policy.
+        for (var algorithm : List.of(Jwts.ZIP.DEF, Jwts.ZIP.GZIP)) {
+            String compressed = Jwts.builder()
+                .issuer(DirectApiJwtFilter.DEFAULT_ISSUER)
+                .audience().add(DirectApiJwtFilter.DEFAULT_AUDIENCE).and()
+                .subject("synthetic@example.invalid").claim("uid", 42L)
+                .claim("role", "ADMIN").claim("scopes", List.of("users:read"))
+                .issuedAt(Date.from(Instant.now().minusSeconds(5)))
+                .expiration(Date.from(Instant.now().plusSeconds(120)))
+                .compressWith(algorithm).signWith(key).compact();
+            mvc.perform(get("/api/users").header("Authorization", "Bearer " + compressed))
+                .andExpect(status().isUnauthorized());
+            compressed = Jwts.builder().subject("synthetic@example.invalid")
+                .compressWith(algorithm)
+                .encryptWith(Jwts.ENC.A256GCM.key().build(), Jwts.ENC.A256GCM).compact();
+            mvc.perform(get("/api/users").header("Authorization", "Bearer " + compressed))
+                .andExpect(status().isUnauthorized());
+        }
+    }
 }
