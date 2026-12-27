@@ -8,8 +8,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED_RUNTIME_SHA = "e1da5e0316f85100c2af45f76e28f21be0f610d2"
-EXPECTED_RUNTIME_ARCHIVE_SHA256 = "87f3f5c78ee8280ebde7d51814162bed46e3ffda14e966000b267b2d9626bba8"
+EXPECTED_RUNTIME_SHA = "d1a1078721a14146bd70229ba8f733f40f0360e5"
+EXPECTED_RUNTIME_ARCHIVE_SHA256 = "416d9b2b54297463227833f91faf8bf074adc274606155012f58c9c7d2b59b4a"
 
 
 def fail(message: str, errors: list[str]) -> None:

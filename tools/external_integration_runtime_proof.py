@@ -301,7 +301,7 @@ def _prove_org_task_sharing(direct_base: str) -> None:
     status, _ = http_json("POST", gateway + path + "/transition", {"state": "CANCELLED"}, headers=switched["bob"])
     if status != 403:
         raise AssertionError(f"a plain member changed another member's task: HTTP {status}")
-    # Runtime >= e1da5e03: a project is a narrowing label inside the organization.
+    # Runtime >= d1a10787: a project is a narrowing label inside the organization.
     status, project = http_json("POST", f"{gateway}/api/orgs/{org['id']}/projects",
                                 {"name": "Proof project"}, headers=switched["alice"])
     if status != 201 or not isinstance(project, dict) or not project.get("id"):

@@ -85,7 +85,7 @@ jobs:
               Path('build-evidence/runtime/external-integration-runtime-report.json').read_text()
           )
           expected_platform = '${{ github.event.pull_request.head.sha || github.sha }}'
-          expected_runtime = 'e1da5e0316f85100c2af45f76e28f21be0f610d2'
+          expected_runtime = 'd1a1078721a14146bd70229ba8f733f40f0360e5'
           assert report['status'] == 'PASS', report
           assert report['evidence_class'] == 'HOSTED_RUNTIME', report
           assert report['physical_pc_validation'] is False, report
