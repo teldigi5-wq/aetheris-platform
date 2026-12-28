@@ -17,6 +17,8 @@ Java 21 · Spring Boot 4 · React · Event-driven infrastructure
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue)
 
+[![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/teldigi5-wq/badge.svg)](https://hub.xerj.org/contributors/teldigi5-wq)
+
 </div>
 
 ---

@@ -61,7 +61,7 @@ The AI/control-plane work was added after the core platform foundation. Its runt
 
 This platform repository retains the cross-repository boundary, integration path, certification reference, historical evidence and platform-side validation needed to consume the runtime safely. Key assets include `contracts/ai-runtime-boundary.v1.json`, `architecture/ai-runtime-certification-reference.json` and `docker-compose.integration-external.yml`.
 
-The currently certified runtime checkpoint recorded by the platform is `e1da5e0316f85100c2af45f76e28f21be0f610d2`. That is a certification reference, not a claim that future runtime development is frozen at that SHA.
+The currently certified runtime checkpoint recorded by the platform is `d1a1078721a14146bd70229ba8f733f40f0360e5`. That is a certification reference, not a claim that future runtime development is frozen at that SHA.
 
 These are valid engineering artifacts, but they are not all at the same runtime maturity.
 

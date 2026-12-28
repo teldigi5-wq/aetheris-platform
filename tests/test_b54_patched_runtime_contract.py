@@ -22,7 +22,7 @@ class B54PatchContract(unittest.TestCase):
                 ns = {"m": "http://maven.apache.org/POM/4.0.0"}
                 self.assertEqual(
                     root.findtext("m:properties/m:tomcat.version", namespaces=ns),
-                    "11.0.27",
+                    "11.0.29",
                 )
 
     def test_two_amqp_services_override_old_transitive_client_directly(self):

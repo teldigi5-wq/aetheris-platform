@@ -154,7 +154,7 @@ public class JwtService {
      * integral uid and string scopes. Empty on any failure.
      */
     public java.util.Optional<VerifiedCaller> verify(String compactToken) {
-        if (compactToken == null || compactToken.isBlank() || compactToken.length() > 8192) {
+        if (compactToken == null || compactToken.isBlank() || compactToken.length() > 8192 || !TOKEN_SHAPE.matcher(compactToken).matches()) {
             return java.util.Optional.empty();
         }
         try {
@@ -164,7 +164,7 @@ public class JwtService {
             } else {
                 parser.verifyWith(rsaPublicKey);
             }
-            var signed = parser.build().parseSignedClaims(compactToken);
+            var signed = parser.setCompressionCodecResolver(JwtService::rejectCompression).build().parseSignedClaims(compactToken);
             if (rsaPublicKey != null && (!"RS256".equals(signed.getHeader().getAlgorithm())
                     || !rsaKid.equals(signed.getHeader().getKeyId()))) {
                 return java.util.Optional.empty();
@@ -189,5 +189,20 @@ public class JwtService {
         } catch (RuntimeException invalid) {
             return java.util.Optional.empty();
         }
+    }
+
+    // The platform issues only compact, signed, uncompressed access tokens.
+    // Reject five-part JWE before invoking JJWT (CVE-2026-142242).
+    private static final java.util.regex.Pattern TOKEN_SHAPE =
+        java.util.regex.Pattern.compile("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+");
+
+    // JJWT 0.12.6's resolver replaces the default decompression algorithm locator.
+    // No token may opt in to decompression. Do not return a compression codec.
+    @SuppressWarnings("deprecation")
+    private static io.jsonwebtoken.CompressionCodec rejectCompression(io.jsonwebtoken.Header header) {
+        if (header.containsKey("zip") || header.containsKey("calg") || header.getCompressionAlgorithm() != null) {
+            throw new io.jsonwebtoken.UnsupportedJwtException("JWT compression is not supported");
+        }
+        return null;
     }
 }

@@ -20,8 +20,8 @@ io.aetheris:user-service:jar:0.1.0-SNAPSHOT
 |  |  \- org.springframework.boot:spring-boot-jackson:jar:4.1.1:compile
 |  +- org.springframework.boot:spring-boot-starter-tomcat:jar:4.1.1:compile
 |  |  +- org.springframework.boot:spring-boot-starter-tomcat-runtime:jar:4.1.1:compile
-|  |  |  +- org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.27:compile
-|  |  |  \- org.apache.tomcat.embed:tomcat-embed-websocket:jar:11.0.27:compile
+|  |  |  +- org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.29:compile
+|  |  |  \- org.apache.tomcat.embed:tomcat-embed-websocket:jar:11.0.29:compile
 |  |  \- org.springframework.boot:spring-boot-tomcat:jar:4.1.1:compile
 |  +- org.springframework.boot:spring-boot-http-converter:jar:4.1.1:compile
 |  |  +- org.springframework.boot:spring-boot:jar:4.1.1:compile
@@ -97,7 +97,7 @@ io.aetheris:user-service:jar:0.1.0-SNAPSHOT
 |     \- io.netty:netty-transport-native-unix-common:jar:4.2.17.Final:compile
 +- org.springframework.boot:spring-boot-starter-validation:jar:4.1.1:compile
 |  \- org.springframework.boot:spring-boot-validation:jar:4.1.1:compile
-|     +- org.apache.tomcat.embed:tomcat-embed-el:jar:11.0.27:compile
+|     +- org.apache.tomcat.embed:tomcat-embed-el:jar:11.0.29:compile
 |     \- org.hibernate.validator:hibernate-validator:jar:9.1.3.Final:compile
 |        +- jakarta.validation:jakarta.validation-api:jar:3.1.1:compile
 |        +- org.jboss.logging:jboss-logging:jar:3.6.3.Final:compile

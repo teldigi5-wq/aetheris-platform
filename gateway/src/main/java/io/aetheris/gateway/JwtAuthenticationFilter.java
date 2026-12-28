@@ -251,7 +251,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         String token = authorizationHeaders.get(0).substring(7);
-        if (token.isBlank() || token.contains(" ") || token.contains("\t")) {
+        if (token.isBlank() || token.contains(" ") || token.contains("\t") || !TOKEN_SHAPE.matcher(token).matches()) {
             return error(exchange, HttpStatus.UNAUTHORIZED, "Unauthorized", "Malformed bearer token");
         }
         try {
@@ -264,20 +264,20 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     signed = Jwts.parser().clock(() -> Date.from(clock.instant()))
                         .clockSkewSeconds(0).verifyWith(rsaPublicKey)
                         .requireIssuer(issuer).requireAudience(audience)
-                        .build().parseSignedClaims(token);
+                        .setCompressionCodecResolver(JwtAuthenticationFilter::rejectCompression).build().parseSignedClaims(token);
                 } catch (io.jsonwebtoken.JwtException invalidCurrent) {
                     if (rsaPreviousPublicKey == null
                             || !clock.instant().isBefore(previousKeyNotAfter)) throw invalidCurrent;
                     signed = Jwts.parser().clock(() -> Date.from(clock.instant()))
                         .clockSkewSeconds(0).verifyWith(rsaPreviousPublicKey)
                         .requireIssuer(issuer).requireAudience(audience)
-                        .build().parseSignedClaims(token);
+                        .setCompressionCodecResolver(JwtAuthenticationFilter::rejectCompression).build().parseSignedClaims(token);
                     previousKeyVerified = true;
                 }
             } else {
                 signed = Jwts.parser().clock(() -> Date.from(clock.instant()))
                         .clockSkewSeconds(0).verifyWith(key).requireIssuer(issuer)
-                    .requireAudience(audience).build().parseSignedClaims(token);
+                    .requireAudience(audience).setCompressionCodecResolver(JwtAuthenticationFilter::rejectCompression).build().parseSignedClaims(token);
             }
             if ("rs256".equals(mode) && (!"RS256".equals(signed.getHeader().getAlgorithm())
                     || (previousKeyVerified ? !rsaPreviousKid.equals(signed.getHeader().getKeyId())
@@ -507,5 +507,20 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     @Override
     public int getOrder() {
         return -100;
+    }
+
+    // The platform issues only compact, signed, uncompressed access tokens.
+    // Reject five-part JWE before invoking JJWT (CVE-2026-142242).
+    private static final java.util.regex.Pattern TOKEN_SHAPE =
+        java.util.regex.Pattern.compile("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+");
+
+    // JJWT 0.12.6's resolver replaces the default decompression algorithm locator.
+    // No token may opt in to decompression. Do not return a compression codec.
+    @SuppressWarnings("deprecation")
+    private static io.jsonwebtoken.CompressionCodec rejectCompression(io.jsonwebtoken.Header header) {
+        if (header.containsKey("zip") || header.containsKey("calg") || header.getCompressionAlgorithm() != null) {
+            throw new io.jsonwebtoken.UnsupportedJwtException("JWT compression is not supported");
+        }
+        return null;
     }
 }
