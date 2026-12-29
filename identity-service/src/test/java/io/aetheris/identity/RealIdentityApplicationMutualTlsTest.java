@@ -71,13 +71,20 @@ class RealIdentityApplicationMutualTlsTest {
         properties.addAll(tlsProperties());
         properties.add(ENFORCE_ALL + "=true");
         tlsApp = new SpringApplicationBuilder(AetherisIdentityServiceApplication.class)
-            .properties(properties.toArray(String[]::new))
-            .run();
+            .run(arguments(properties));
     }
 
     @AfterAll
     static void closeApplication() {
         if (tlsApp != null) tlsApp.close();
+    }
+
+    /**
+     * Command-line arguments outrank application.yml. Builder "properties" are only
+     * defaults and lose to the yml placeholders (an empty AETHERIS_JWT_SECRET, for one).
+     */
+    private static String[] arguments(List<String> properties) {
+        return properties.stream().map(property -> "--" + property).toArray(String[]::new);
     }
 
     private static List<String> commonProperties() {
@@ -175,7 +182,7 @@ class RealIdentityApplicationMutualTlsTest {
         properties.add(ENFORCE_ALL + "=true");
         Throwable failure = assertThrows(Exception.class, () -> {
             new SpringApplicationBuilder(AetherisIdentityServiceApplication.class)
-                .properties(properties.toArray(String[]::new)).run().close();
+                .run(arguments(properties)).close();
         });
         StringBuilder chain = new StringBuilder();
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
@@ -188,7 +195,7 @@ class RealIdentityApplicationMutualTlsTest {
     void defaultStartupStillServesPlainHttpWithoutAnyCertificate() throws Exception {
         try (ConfigurableApplicationContext plain =
                  new SpringApplicationBuilder(AetherisIdentityServiceApplication.class)
-                     .properties(commonProperties().toArray(String[]::new)).run()) {
+                     .run(arguments(commonProperties()))) {
             var request = (HttpURLConnection) new URL("http://localhost:" + port(plain) + PROBE).openConnection();
             request.setConnectTimeout(7000);
             request.setReadTimeout(7000);
