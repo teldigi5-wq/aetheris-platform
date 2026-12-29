@@ -1,8 +1,8 @@
 # Internal mTLS plan
 
-**28 December 2026 · design only · Stage45 NO_GO · no code, workflow, dependency or deployment change.**
+**28 December 2026 · Stage A implemented, opt-in · Stage45 NO_GO · no deployment change.**
 
-This plan covers the one gap the README keeps open: *Internal mTLS between services, beyond the CI prototypes.* It stages the work so every step is small, provable in CI and reversible. Nothing here is implemented by this document, and the README checklist item stays open until a stage ships with proof.
+This plan covers the one gap the README keeps open: *Internal mTLS between services, beyond the CI prototypes.* It stages the work so every step is small, provable in CI and reversible. Stage A is implemented as an opt-in profile; the other stages are not, and the README checklist item stays open until the whole path ships with proof.
 
 ## Where we are
 
@@ -16,7 +16,7 @@ Verified in this repository:
 Not true today, and this plan must not blur it:
 
 - The default stack is plain HTTP between services. The Gateway routes to `http://identity-service:8082`, `http://user-service:8081` and `http://audit-service:8083` (`gateway/src/main/resources/application.yml`), and the orchestrator is reached at `http://orchestrator-service:8090`. The Compose JDBC URLs have no TLS parameters.
-- The E6H/E6I policy is not wired to a production listener, the real Identity Spring Boot service does not run with client authentication, and no other service has the policy.
+- The E6H/E6I policy is not wired to a production listener. Identity can run with client authentication only when an operator opts in (Stage A); no default or deployed profile does, and no other service has the policy.
 - No certificate authority custody, rotation or revocation process exists.
 
 ## What mTLS adds, and what it does not replace
@@ -51,6 +51,10 @@ Each stage is opt-in behind a Compose profile or Helm value, default off, and mu
 Run the actual Identity Spring Boot application, not a minimal test connector, with `client-auth=need`, a restricted test CA and the E6H policy enabled. Use a throwaway CA generated per CI run.
 
 Failing-first proof: the E6I four-case matrix (success, no certificate, unrelated CA, wrong SPIFFE ID) fails against the real service until the listener and policy are wired; a fifth case shows the default profile still starts without TLS.
+
+**Status (implemented in this stage, opt-in).** `WorkloadIdentityFilter` applies the workload policy to every Identity request when `aetheris.runtime-exchange.enforce-gateway-workload-on-all-requests=true`. It is off by default, so Compose and Helm behave exactly as before. Enabling it without the Gateway policy (TLS, `client-auth=need`, expected SPIFFE ID) stops the service from starting. The CI job `real-identity-application-mutual-tls` boots the real Identity application with a per-run synthetic CA and checks six cases: trusted Gateway certificate, no certificate with forged headers, unrelated CA, trusted CA with the wrong SPIFFE ID, enforcement without the policy, and the default plain-HTTP start.
+
+Still not done after Stage A: the Gateway does not yet present a certificate (Stage B), User and Audit have no policy (Stage C), there is no certificate custody, rotation or revocation, and nothing is deployed with this profile. The README item stays open.
 
 ### Stage B — Gateway outbound client
 
