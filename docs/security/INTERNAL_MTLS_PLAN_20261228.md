@@ -1,8 +1,8 @@
 # Internal mTLS plan
 
-**28 December 2026 · Stage A implemented, opt-in · Stage45 NO_GO · no deployment change.**
+**28 December 2026 · Stages A and B implemented, opt-in · Stage45 NO_GO · no deployment change.**
 
-This plan covers the one gap the README keeps open: *Internal mTLS between services, beyond the CI prototypes.* It stages the work so every step is small, provable in CI and reversible. Stage A is implemented as an opt-in profile; the other stages are not, and the README checklist item stays open until the whole path ships with proof.
+This plan covers the one gap the README keeps open: *Internal mTLS between services, beyond the CI prototypes.* It stages the work so every step is small, provable in CI and reversible. Stages A and B are implemented as opt-in profiles; the other stages are not, and the README checklist item stays open until the whole path ships with proof.
 
 ## Where we are
 
@@ -54,13 +54,17 @@ Failing-first proof: the E6I four-case matrix (success, no certificate, unrelate
 
 **Status (implemented in this stage, opt-in).** `WorkloadIdentityFilter` applies the workload policy to every Identity request when `aetheris.runtime-exchange.enforce-gateway-workload-on-all-requests=true`. It is off by default, so Compose and Helm behave exactly as before. Enabling it without the Gateway policy (TLS, `client-auth=need`, expected SPIFFE ID) stops the service from starting. The CI job `real-identity-application-mutual-tls` boots the real Identity application with a per-run synthetic CA and checks six cases: trusted Gateway certificate, no certificate with forged headers, unrelated CA, trusted CA with the wrong SPIFFE ID, enforcement without the policy, and the default plain-HTTP start.
 
-Still not done after Stage A: the Gateway does not yet present a certificate (Stage B), User and Audit have no policy (Stage C), there is no certificate custody, rotation or revocation, and nothing is deployed with this profile. The README item stays open.
+Still not done after Stage A: User and Audit have no policy (Stage C), there is no certificate custody, rotation or revocation, and nothing is deployed with this profile. The README item stays open.
 
 ### Stage B — Gateway outbound client
 
 The Gateway presents its own SPIFFE certificate to Identity and uses `https://` for the Identity routes in the profile only.
 
 Failing-first proof: with the profile on, a login through the Gateway fails until the outbound client and trust store are configured, and a Gateway without the certificate is refused by Identity.
+
+**Status (implemented in this stage, opt-in).** The Identity route URI is now `aetheris.identity-uri` (`AETHERIS_IDENTITY_URI`), `http://identity-service:8082` by default, so Compose and Helm are unchanged. The `identity-mtls` profile (`application-identity-mtls.yml`) makes the Gateway present its workload certificate from a PKCS12 key store and trust only the configured CA. Every profile value is required, and `IdentityMtlsProfileGuard` refuses to start the Gateway if the profile is on with a non-https Identity URI. The CI job `real-gateway-to-real-identity-mutual-tls` starts the real Identity and the real Gateway as two processes with a per-run synthetic CA and checks five cases: a login through the Gateway with the trusted certificate reaches Identity (401 for bad credentials), a trusted CA with the wrong SPIFFE ID gets 403 from Identity, an unrelated-CA certificate and a Gateway with no certificate both get 503, and the profile with a plain-HTTP URI refuses to start.
+
+Still not done after Stage B: only the Identity routes are covered. The User, Audit and orchestrator routes stay plain HTTP (Stages C and D), there is no certificate custody, rotation or revocation, and nothing is deployed with this profile. The README item stays open.
 
 ### Stage C — User and Audit
 
