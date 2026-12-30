@@ -1,0 +1,63 @@
+name: Identity mTLS Stage A (real application, client certificates required)
+# Internal mTLS plan, Stage A. Disposable synthetic CA and a disposable
+# PostgreSQL 16 only. Opt-in behaviour: the default stack is not changed.
+on:
+  pull_request:
+    branches:
+      - main
+      - feature/syntra-aetheris-foundation-v2
+    paths:
+      - 'identity-service/**'
+      - 'scripts/security/run_identity_stage_a_mtls.sh'
+      - '.github/workflows/identity-mtls-stage-a.yml'
+      - 'docs/security/INTERNAL_MTLS_PLAN_*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-mtls-stage-a-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-identity-application-mutual-tls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aetheris_stage_a_disposable
+          POSTGRES_USER: stage_a_test_only
+          POSTGRES_PASSWORD: stage_a_disposable_not_real_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stage_a_test_only -d aetheris_stage_a_disposable"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/aetheris_stage_a_disposable
+      SPRING_DATASOURCE_USERNAME: stage_a_test_only
+      SPRING_DATASOURCE_PASSWORD: stage_a_disposable_not_real_password
+    steps:
+      - name: Checkout reviewed head
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Real Identity application, client-auth=need, exact Gateway SPIFFE identity
+        shell: bash
+        env:
+          AETHERIS_IDENTITY_TLS_LAB_SYNTHETIC_ONLY: 'yes'
+        run: |
+          set -euo pipefail
+          test "$SPRING_DATASOURCE_URL" = "jdbc:postgresql://127.0.0.1:5432/aetheris_stage_a_disposable"
+          bash scripts/security/run_identity_stage_a_mtls.sh
