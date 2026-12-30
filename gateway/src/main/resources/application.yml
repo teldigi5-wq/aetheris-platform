@@ -28,7 +28,7 @@ spring:
             # mass sign-up (about 60/min sustained, burst 10). Must stay above the
             # catch-all identity route; first matching route wins.
             - id: identity-credentials
-              uri: http://identity-service:8082
+              uri: ${aetheris.identity-uri}
               predicates:
                 - Path=/api/auth/login,/api/auth/register,/api/auth/browser/login,/api/auth/browser/register
               filters:
@@ -43,7 +43,7 @@ spring:
                     name: identityCircuit
                     fallbackUri: forward:/fallback/identity
             - id: identity-service
-              uri: http://identity-service:8082
+              uri: ${aetheris.identity-uri}
               predicates:
                 - Path=/api/auth/**
               filters:
@@ -141,7 +141,7 @@ spring:
                     fallbackUri: forward:/fallback/orchestrator
             # Organizations, memberships and projects (tenancy); JWT + orgs:* scopes.
             - id: identity-organizations
-              uri: http://identity-service:8082
+              uri: ${aetheris.identity-uri}
               predicates:
                 - Path=/api/orgs,/api/orgs/**
               filters:
@@ -157,6 +157,9 @@ spring:
                     fallbackUri: forward:/fallback/identity
 
 aetheris:
+  # Plain HTTP by default. The identity-mtls profile (internal mTLS plan, Stage B)
+  # requires an https:// value here and presents the Gateway workload certificate.
+  identity-uri: ${AETHERIS_IDENTITY_URI:http://identity-service:8082}
   jwt:
     # HMAC remains the default until a coordinated, approved deployment migration.
     mode: ${AETHERIS_JWT_MODE:hmac}
