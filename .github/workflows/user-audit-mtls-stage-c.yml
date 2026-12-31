@@ -1,0 +1,83 @@
+name: User and Audit mTLS Stage C (real Gateway, User and Audit)
+# Internal mTLS plan, Stage C. Disposable synthetic CA, a disposable
+# PostgreSQL 16 and a disposable Redis only. Opt-in behaviour: the default
+# stack is not changed.
+on:
+  pull_request:
+    branches:
+      - main
+      - feature/syntra-aetheris-foundation-v2
+    paths:
+      - 'gateway/**'
+      - 'user-service/**'
+      - 'audit-service/**'
+      - 'identity-service/**'
+      - 'scripts/security/run_user_audit_stage_c_mtls.sh'
+      - '.github/workflows/user-audit-mtls-stage-c.yml'
+      - 'docs/security/INTERNAL_MTLS_PLAN_*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: user-audit-mtls-stage-c-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-user-audit-gateway-mutual-tls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aetheris_stage_c_disposable
+          POSTGRES_USER: stage_c_test_only
+          POSTGRES_PASSWORD: stage_c_disposable_not_real_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stage_c_test_only -d aetheris_stage_c_disposable"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/aetheris_stage_c_disposable
+      SPRING_DATASOURCE_USERNAME: stage_c_test_only
+      SPRING_DATASOURCE_PASSWORD: stage_c_disposable_not_real_password
+      SPRING_DATA_REDIS_PASSWORD: stage_c_disposable_redis_not_real
+      SPRING_RABBITMQ_PASSWORD: stage_c_disposable_rabbit_not_real
+    steps:
+      - name: Checkout reviewed head
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Disposable Redis with a password
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name stage-c-redis -p 127.0.0.1:6379:6379 redis:7.4-alpine \
+            redis-server --requirepass "$SPRING_DATA_REDIS_PASSWORD"
+          for _ in $(seq 1 30); do
+            if docker exec stage-c-redis redis-cli -a "$SPRING_DATA_REDIS_PASSWORD" ping 2>/dev/null | grep -q PONG; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Redis did not become ready" >&2
+          exit 1
+      - name: Real Gateway presents its SPIFFE certificate to real User and Audit
+        shell: bash
+        env:
+          AETHERIS_USER_AUDIT_TLS_LAB_SYNTHETIC_ONLY: 'yes'
+        run: |
+          set -euo pipefail
+          test "$SPRING_DATASOURCE_URL" = "jdbc:postgresql://127.0.0.1:5432/aetheris_stage_c_disposable"
+          bash scripts/security/run_user_audit_stage_c_mtls.sh

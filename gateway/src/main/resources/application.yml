@@ -58,7 +58,7 @@ spring:
                     name: identityCircuit
                     fallbackUri: forward:/fallback/identity
             - id: user-service-read
-              uri: http://user-service:8081
+              uri: ${aetheris.user-uri}
               predicates:
                 - Path=/api/users/**
                 - Method=GET,HEAD
@@ -84,7 +84,7 @@ spring:
                     name: userReadCircuit
                     fallbackUri: forward:/fallback/users
             - id: user-service-write
-              uri: http://user-service:8081
+              uri: ${aetheris.user-uri}
               predicates:
                 - Path=/api/users/**
                 - Method=POST,PUT,PATCH,DELETE
@@ -100,7 +100,7 @@ spring:
                     name: userWriteCircuit
                     fallbackUri: forward:/fallback/users
             - id: audit-service
-              uri: http://audit-service:8083
+              uri: ${aetheris.audit-uri}
               predicates:
                 - Path=/api/events/**
               filters:
@@ -160,6 +160,10 @@ aetheris:
   # Plain HTTP by default. The identity-mtls profile (internal mTLS plan, Stage B)
   # requires an https:// value here and presents the Gateway workload certificate.
   identity-uri: ${AETHERIS_IDENTITY_URI:http://identity-service:8082}
+  # Same rule for User and Audit (internal mTLS plan, Stage C): plain HTTP by default; the
+  # user-audit-mtls profile requires https:// for both.
+  user-uri: ${AETHERIS_USER_URI:http://user-service:8081}
+  audit-uri: ${AETHERIS_AUDIT_URI:http://audit-service:8083}
   jwt:
     # HMAC remains the default until a coordinated, approved deployment migration.
     mode: ${AETHERIS_JWT_MODE:hmac}
