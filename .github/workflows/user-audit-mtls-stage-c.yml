@@ -73,25 +73,6 @@ jobs:
           done
           echo "Redis did not become ready" >&2
           exit 1
-      - name: Disposable RabbitMQ
-        shell: bash
-        run: |
-          set -euo pipefail
-          cookie="$(openssl rand -hex 16)"
-          docker run -d --name stage-c-rabbit -p 127.0.0.1:5672:5672 \
-            -e RABBITMQ_ERLANG_COOKIE="$cookie" \
-            -e RABBITMQ_DEFAULT_USER=aetheris -e RABBITMQ_DEFAULT_PASS="$SPRING_RABBITMQ_PASSWORD" \
-            rabbitmq:3-management-alpine
-          for _ in $(seq 1 60); do
-            if docker exec stage-c-rabbit rabbitmq-diagnostics -q ping >/dev/null 2>&1; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "RabbitMQ did not become ready" >&2
-          docker ps -a >&2
-          docker logs --tail 60 stage-c-rabbit >&2 || true
-          exit 1
       - name: Real Gateway presents its SPIFFE certificate to real User and Audit
         shell: bash
         env:

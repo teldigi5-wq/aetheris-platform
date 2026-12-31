@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Internal mTLS plan, Stage C: the REAL User and Audit services require the Gateway
 # workload certificate, and the REAL Gateway presents it. Four real processes, a
-# disposable synthetic CA and disposable PostgreSQL, Redis and RabbitMQ only.
+# disposable synthetic CA and disposable PostgreSQL and Redis only (no broker: the event listeners just retry).
 # Nothing here touches a live service, a real certificate or an owner database.
 set -euo pipefail
 [[ "${AETHERIS_USER_AUDIT_TLS_LAB_SYNTHETIC_ONLY:-}" == "yes" ]] || {
