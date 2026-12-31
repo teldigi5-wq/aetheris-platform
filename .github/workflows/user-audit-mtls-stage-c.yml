@@ -12,7 +12,7 @@ on:
       - 'user-service/**'
       - 'audit-service/**'
       - 'identity-service/**'
-      - 'scripts/security/run_gateway_stage_c_mtls.sh'
+      - 'scripts/security/run_user_audit_stage_c_mtls.sh'
       - '.github/workflows/user-audit-mtls-stage-c.yml'
       - 'docs/security/INTERNAL_MTLS_PLAN_*.md'
   workflow_dispatch:
@@ -80,4 +80,4 @@ jobs:
         run: |
           set -euo pipefail
           test "$SPRING_DATASOURCE_URL" = "jdbc:postgresql://127.0.0.1:5432/aetheris_stage_c_disposable"
-          bash scripts/security/run_gateway_stage_c_mtls.sh
+          bash scripts/security/run_user_audit_stage_c_mtls.sh
