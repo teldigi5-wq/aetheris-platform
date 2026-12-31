@@ -1,0 +1,18 @@
+# Internal mTLS plan, Stage C. Active only with SPRING_PROFILES_ACTIVE=user-audit-mtls
+# (it can be combined with identity-mtls; the client settings are identical). The Gateway
+# presents its workload certificate to User and Audit and trusts only the configured CA for
+# outbound TLS. Every value is required: no defaults, so a half-configured profile fails at
+# startup instead of falling back to plain HTTP.
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            ssl:
+              use-insecure-trust-manager: false
+              key-store: ${AETHERIS_GATEWAY_MTLS_KEY_STORE}
+              key-store-type: PKCS12
+              key-store-password: ${AETHERIS_GATEWAY_MTLS_KEY_STORE_PASSWORD}
+              key-password: ${AETHERIS_GATEWAY_MTLS_KEY_STORE_PASSWORD}
+              trusted-x509-certificates: ${AETHERIS_GATEWAY_MTLS_TRUSTED_CA}
