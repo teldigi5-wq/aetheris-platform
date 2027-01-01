@@ -225,13 +225,14 @@ require an operator security review.
 - [x] Instant logout: a revoked session is refused at the Gateway, User, Audit and the AI runtime
 - [x] Organizations with roles, organization-scoped AI tasks and project labels, with a dashboard switcher and project filter
 - [x] Opt-in workload mTLS for Identity, the Gateway, User and Audit (internal mTLS plan, stages A to C)
+- [x] Opt-in TLS with certificate verification from the services to PostgreSQL and Redis (internal mTLS plan, stage D, RabbitMQ excluded)
 
 **Next**
 - [ ] Audit Flyway default-deny baseline, with a safe migration path for existing installs
 - [ ] Physical-PC validation of the AI runtime (currently `BLOCKED_PENDING_HARDWARE`)
 
 **Later**
-- [ ] Internal mTLS between services: datastore TLS, certificate rotation and the AI runtime edge are still open (stages D to F)
+- [ ] Internal mTLS between services: RabbitMQ TLS, certificate rotation and the AI runtime edge are still open (stages D to F)
 - [ ] Production deployment after an operator security review
 
 ## Get involved
