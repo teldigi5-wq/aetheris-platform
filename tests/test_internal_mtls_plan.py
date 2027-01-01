@@ -52,9 +52,12 @@ class InternalMtlsPlanTests(unittest.TestCase):
         self.assertEqual(stages, ["A", "B", "C", "D", "E", "F"])
         self.assertGreaterEqual(self.text.count("Failing-first proof:"), 6)
 
-    def test_readme_checklist_item_stays_open_until_a_stage_ships(self):
+    def test_readme_checklist_item_stays_open_until_every_stage_ships(self):
+        # Stages A to C are delivered (listed as delivered opt-in work), but the whole path,
+        # including datastores, rotation and the AI runtime edge, is not, so the item stays open.
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("- [ ] Internal mTLS between services, beyond the CI prototypes", readme)
+        self.assertIn("- [ ] Internal mTLS between services", readme)
+        self.assertNotIn("- [x] Internal mTLS between services", readme)
 
 
 if __name__ == "__main__":
