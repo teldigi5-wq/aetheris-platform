@@ -1,0 +1,48 @@
+name: Datastore TLS Stage D (real services, TLS PostgreSQL and Redis)
+# Internal mTLS plan, Stage D (PostgreSQL and Redis). Disposable synthetic CA and
+# disposable containers only. Opt-in behaviour: the default stack is not changed.
+# RabbitMQ is not covered: its container does not start on the hosted runner.
+on:
+  pull_request:
+    branches:
+      - main
+      - feature/syntra-aetheris-foundation-v2
+    paths:
+      - 'gateway/**'
+      - 'identity-service/**'
+      - 'user-service/**'
+      - 'audit-service/**'
+      - 'scripts/security/run_datastore_stage_d_tls.sh'
+      - '.github/workflows/datastore-tls-stage-d.yml'
+      - 'docs/security/INTERNAL_MTLS_PLAN_*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: datastore-tls-stage-d-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-services-on-tls-datastores:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout reviewed head
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Real services against TLS PostgreSQL and TLS-only Redis
+        shell: bash
+        env:
+          AETHERIS_DATASTORE_TLS_LAB_SYNTHETIC_ONLY: 'yes'
+        run: |
+          set -euo pipefail
+          bash scripts/security/run_datastore_stage_d_tls.sh

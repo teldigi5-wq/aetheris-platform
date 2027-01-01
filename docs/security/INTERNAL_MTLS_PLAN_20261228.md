@@ -1,8 +1,8 @@
 # Internal mTLS plan
 
-**28 December 2026 · Stages A, B and C implemented, opt-in · Stage45 NO_GO · no deployment change.**
+**28 December 2026 · Stages A, B and C implemented, Stage D partly (PostgreSQL and Redis), all opt-in · Stage45 NO_GO · no deployment change.**
 
-This plan covers the one gap the README keeps open: *Internal mTLS between services, beyond the CI prototypes.* It stages the work so every step is small, provable in CI and reversible. Stages A, B and C are implemented as opt-in profiles; the other stages are not, and the README checklist item stays open until the whole path ships with proof.
+This plan covers the one gap the README keeps open: *Internal mTLS between services, beyond the CI prototypes.* It stages the work so every step is small, provable in CI and reversible. Stages A, B and C, and Stage D for PostgreSQL and Redis, are implemented as opt-in profiles; the other stages are not, and the README checklist item stays open until the whole path ships with proof.
 
 ## Where we are
 
@@ -74,13 +74,18 @@ Failing-first proof: for each service, the four-case matrix, plus a test that a 
 
 **Status (implemented in this stage, opt-in).** User and Audit each carry an identical copy of the workload filter (`WorkloadIdentityFilter`, switched on with `aetheris.workload.gateway-mtls-required=true` and pinned with `aetheris.workload.gateway-spiffe-id`). It runs before the JWT filter, so a valid user token without the Gateway certificate is refused, and the service will not start with the switch on unless TLS, `client-auth=need`, a trust store and a valid SPIFFE ID are configured. The Gateway reads the User and Audit URIs from `aetheris.user-uri` and `aetheris.audit-uri` (`AETHERIS_USER_URI`, `AETHERIS_AUDIT_URI`; plain HTTP by default) and the `user-audit-mtls` profile presents its workload certificate and refuses to start with a non-https URI. The CI job `real-user-audit-gateway-mutual-tls` starts the real Identity, User, Audit and Gateway as four processes with a per-run synthetic CA, mints a real ADMIN token through the real Identity, and checks fourteen cases: for each service a trusted certificate (200), a trusted CA with the wrong SPIFFE ID (403), a valid ADMIN token with no client certificate (refused at the handshake) and an unrelated-CA certificate (refused at the handshake); then the Gateway with the trusted certificate reaches User and Audit, with the wrong SPIFFE ID gets 403, with an unrelated-CA certificate or none gets 503, and the profile with a plain-HTTP URI refuses to start. No message broker runs in that job, so the event listeners only retry; the proof covers the HTTP boundary, not event delivery.
 
-Still not done after Stage C: the orchestrator route stays plain HTTP (Stage F, which changes the runtime repository), the datastores are untouched (Stage D), there is no certificate custody, rotation or revocation, and nothing is deployed with these profiles. The README item stays open.
+Still not done after Stage C: the orchestrator route stays plain HTTP (Stage F, which changes the runtime repository), the datastore work is only PostgreSQL and Redis (Stage D, RabbitMQ still open), there is no certificate custody, rotation or revocation, and nothing is deployed with these profiles. The README item stays open.
 
 ### Stage D — Datastores
 
 Require TLS with server certificate verification for PostgreSQL, TLS for RabbitMQ and TLS for Redis, keeping the per-service database roles and the Redis password.
 
 Failing-first proof: each service refuses to start against a plaintext datastore when the profile requires TLS, and starts against the TLS one.
+Failing-first proof: each service refuses to start against a plaintext datastore when the profile requires TLS, and starts against the TLS one.
+
+**Status (PostgreSQL and Redis implemented, opt-in; RabbitMQ not done).** The `datastore-tls` profile (`application-datastore-tls.yml`) switches Redis to TLS and trusts only the CA in `AETHERIS_DATASTORE_CA`; PostgreSQL is configured in the JDBC URL. In Identity, User and Audit, `DatastoreTlsGuard` refuses to start unless the URL has exactly one `sslmode=verify-full` and a `sslrootcert`, and Redis TLS is on; the Gateway's guard checks Redis TLS. Because the guard reads the effective values, an environment override that turns TLS off is caught. The CI job `real-services-on-tls-datastores` starts the real Identity, User, Audit and Gateway against a real TLS PostgreSQL 16 and a TLS-only Redis with a per-run synthetic CA and checks six cases: a bad login through the Gateway reaches Identity (401), the Gateway reaches User and Audit with a real ADMIN token (200), Identity refuses to start with an unverified PostgreSQL URL, Identity refuses to start with the wrong PostgreSQL root certificate, and a Gateway with the wrong Redis root certificate fails closed (503).
+
+RabbitMQ TLS is **not** done: the broker container does not start on the hosted CI runner (an Erlang-cookie permission error), so there is no honest proof yet and no broker configuration was shipped. The per-service database roles and the Redis password are unchanged, and PostgreSQL still also accepts plaintext connections server-side; the guard only stops Aetheris services from using them.
 
 ### Stage E — Certificate lifecycle
 
