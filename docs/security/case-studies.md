@@ -220,6 +220,8 @@ the runtime's direct port, with forged headers.
 
 **Known gaps (documented).** No tenants or projects. A revoked session keeps runtime access
 until its access token expires (≤ 1 h).
+*Update: both gaps were closed later. Logout is enforced on the runtime's own port (case
+study 9) and organizations, roles and project labels now exist (design note below).*
 
 **Lesson.** "Secure by turning it off" is a valid first step, but it isn't a fix. Define the
 removal criteria up front: the quarantine's own Javadoc listed exactly what this change proves.
