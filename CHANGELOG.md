@@ -11,6 +11,7 @@ All notable repository-level changes to Aetheris are documented here. This chang
 - **Dependency security:** JJWT CVE-2026-142242 mitigation (compact-JWS shape check and refusal of compressed tokens) in the platform services and the AI runtime; Tomcat 11.0.29; the certified AI-runtime revision is `d1a10787`.
 - **Governance:** the canonical branch now has its own ruleset with the same required checks as `main` (minus the canonical-line check); a promotion PR to `main` still has to come from the canonical branch.
 - **Internal mTLS, opt-in stages A to C:** Identity, User and Audit can require the Gateway's SPIFFE workload certificate, and the Gateway can present it (`identity-mtls` and `user-audit-mtls` profiles); each stage is proven by real-process CI jobs with a per-run synthetic CA. Everything is off by default. Datastore TLS, certificate rotation and the AI runtime edge are not done, and nothing is deployed with these profiles. See `docs/security/INTERNAL_MTLS_PLAN_20261228.md`.
+- **Datastore TLS, opt-in (stage D, PostgreSQL and Redis only):** the `datastore-tls` profile makes Redis use TLS against a pinned CA, and Identity, User and Audit refuse to start unless PostgreSQL uses `sslmode=verify-full` with a root certificate; proven with the real services against a TLS PostgreSQL and a TLS-only Redis. RabbitMQ TLS is not done.
 - **Documentation and hygiene:** flagship README, CONTRIBUTING and SUPPORT refresh; compiled Python bytecode is no longer tracked.
 
 ### Java container eMudhra trust maintenance — development review (9 November 2026)
