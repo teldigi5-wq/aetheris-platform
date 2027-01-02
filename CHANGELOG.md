@@ -4,6 +4,16 @@ All notable repository-level changes to Aetheris are documented here. This chang
 
 ## Unreleased
 
+### December 2026 summary (development review, all merged to protected `main`)
+
+- **Sessions and logout:** 15-minute access tokens with single-flight refresh in the dashboard; instant logout through a Redis cutoff enforced at the Gateway, User, Audit and the AI runtime (each on its own port); refresh-token reuse revokes every session on the account.
+- **Organizations:** Identity owns organizations and members; tokens carry the active organization and role (OWNER, ADMIN, MEMBER); the AI runtime scopes tasks by the verified organization, with project ids as a narrowing label; the dashboard gains an organization switcher and a project filter.
+- **Dependency security:** JJWT CVE-2026-142242 mitigation (compact-JWS shape check and refusal of compressed tokens) in the platform services and the AI runtime; Tomcat 11.0.29; the certified AI-runtime revision is `d1a10787`.
+- **Governance:** the canonical branch now has its own ruleset with the same required checks as `main` (minus the canonical-line check); a promotion PR to `main` still has to come from the canonical branch.
+- **Internal mTLS, opt-in stages A to C:** Identity, User and Audit can require the Gateway's SPIFFE workload certificate, and the Gateway can present it (`identity-mtls` and `user-audit-mtls` profiles); each stage is proven by real-process CI jobs with a per-run synthetic CA. Everything is off by default. Datastore TLS, certificate rotation and the AI runtime edge are not done, and nothing is deployed with these profiles. See `docs/security/INTERNAL_MTLS_PLAN_20261228.md`.
+- **Datastore TLS, opt-in (stage D, PostgreSQL and Redis only):** the `datastore-tls` profile makes Redis use TLS against a pinned CA, and Identity, User and Audit refuse to start unless PostgreSQL uses `sslmode=verify-full` with a root certificate; proven with the real services against a TLS PostgreSQL and a TLS-only Redis. RabbitMQ TLS is not done.
+- **Documentation and hygiene:** flagship README, CONTRIBUTING and SUPPORT refresh; compiled Python bytecode is no longer tracked.
+
 ### Java container eMudhra trust maintenance — development review (9 November 2026)
 
 - Isolate patched official Temurin 21.0.13+9 base-image digests for the four Java service JDK/JRE stages without merging unrelated, conflicting PR #309 changes.

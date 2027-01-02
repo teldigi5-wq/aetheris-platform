@@ -63,7 +63,7 @@ flowchart LR
     ID --> PG[(PostgreSQL)]
     US --> PG
     AU --> PG
-    GW --> RD[(Redis<br/>rate limits)]
+    GW --> RD[(Redis<br/>rate limits · logout cutoffs)]
     US -- "user.created / user.deleted" --> MQ{{RabbitMQ}}
     MQ --> AU
     subgraph Observability
@@ -108,6 +108,16 @@ intentional. See the [demo guide](docs/demo-guide.md) for a guided walkthrough.
 
 - **JWT everywhere:** the gateway *and* each backend verify signature, issuer, audience,
   expiry and role/scope. RS256 key pinning with bounded key-rotation overlap is supported.
+- **Instant logout on every port:** logging out writes a cutoff that the Gateway, User,
+  Audit and the AI runtime each enforce themselves, so a revoked token fails on a
+  service's own port too (see case study 9).
+- **Organizations and roles:** tokens carry the active organization and the account's
+  role (OWNER, ADMIN or MEMBER); the AI runtime checks the claim itself and never trusts
+  a header.
+- **Opt-in internal mTLS (in progress):** Identity, User and Audit can require the
+  Gateway's SPIFFE workload certificate, and the Gateway can present it, each proven with
+  real processes in CI. Off by default; see the
+  [mTLS plan](docs/security/INTERNAL_MTLS_PLAN_20261228.md) for what is and is not done.
 - **Fail-closed configuration:** placeholder and weak secrets are rejected at startup.
   Helm refuses to render weak or reused credentials.
 - **Supply chain:** digest-pinned base images, Trivy image gates, CycloneDX SBOMs scanned
@@ -174,7 +184,7 @@ docs/                                                    Architecture, guides, s
 ## Documentation
 
 - [Architecture](docs/architecture.md) · [Architecture decisions](docs/architecture-decisions.md)
-- [Security case studies](docs/security/case-studies.md) · [Token flow and threat model](docs/security/token-flow.md)
+- [Security case studies](docs/security/case-studies.md) · [Token flow and threat model](docs/security/token-flow.md) · [Internal mTLS plan](docs/security/INTERNAL_MTLS_PLAN_20261228.md)
 - [Demo guide](docs/demo-guide.md) · [Kubernetes](docs/kubernetes.md) · [Observability](docs/observability.md)
 - [Interview guide](docs/interview-guide.md)
 - Project history: [master roadmap](docs/master-roadmap.md) · [master build spec](docs/master-build-spec.md) · [October 2026 status ledger](docs/history/README-2026-10-25.md)
@@ -191,11 +201,13 @@ require an operator security review.
   in the [current release roadmap](docs/current-release-roadmap-20261025.md). The
   Stage 26 evidence-integrity guard keeps this README from overstating what has been
   verified.
-- **AI runtime tasks and missions are per-user, with known gaps:** the certified runtime
-  (`b465f621`) verifies the Identity token itself and shows each account only its own
-  tasks and missions; other accounts and historic ownerless tasks get 404. There are no
-  tenants or projects yet, and a revoked session keeps runtime access until its access
-  token expires (15 minutes by default; 1 hour at most).
+- **AI runtime access is organization- and role-scoped, with known limits:** the certified
+  runtime (`d1a10787`) verifies the Identity token itself. Inside an organization every
+  member can see its AI tasks, and only the creator or an OWNER/ADMIN can change them; other organizations and historic ownerless tasks get 404, and a logged-out
+  token is refused by the runtime too. Projects are a narrowing label on tasks: the
+  runtime filters by the project id but does not check that the project exists. The
+  logout cutoff lives in Redis, which is not durable, and the active organization is
+  stored per account, so switching it affects every device.
 - **AI runtime on real hardware:** status `BLOCKED_PENDING_HARDWARE`.
   Physical-PC validation remains pending. CI evidence is not a substitute for testing on
   the target workstation.
@@ -210,15 +222,17 @@ require an operator security review.
 - [x] Versioned contract with [`aetheris-ai-runtime`](https://github.com/teldigi5-wq/aetheris-ai-runtime), with per-user tasks and missions
 - [x] Versioned Flyway migrations for Identity, User and Audit, with fail-closed schema validation
 - [x] 15-minute access tokens with transparent single-flight refresh in the dashboard
+- [x] Instant logout: a revoked session is refused at the Gateway, User, Audit and the AI runtime
+- [x] Organizations with roles, organization-scoped AI tasks and project labels, with a dashboard switcher and project filter
+- [x] Opt-in workload mTLS for Identity, the Gateway, User and Audit (internal mTLS plan, stages A to C)
+- [x] Opt-in TLS with certificate verification from the services to PostgreSQL and Redis (internal mTLS plan, stage D, RabbitMQ excluded)
 
 **Next**
 - [ ] Audit Flyway default-deny baseline, with a safe migration path for existing installs
-- [ ] Immediate propagation of session revocation (today an issued access token keeps working for up to 15 minutes by default)
-- [ ] Tenants and projects on top of per-user ownership
 - [ ] Physical-PC validation of the AI runtime (currently `BLOCKED_PENDING_HARDWARE`)
 
 **Later**
-- [ ] Internal mTLS between services, beyond the CI prototypes
+- [ ] Internal mTLS between services: RabbitMQ TLS, certificate rotation and the AI runtime edge are still open (stages D to F)
 - [ ] Production deployment after an operator security review
 
 ## Get involved

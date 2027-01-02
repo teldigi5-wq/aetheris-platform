@@ -1,0 +1,16 @@
+# Internal mTLS plan, Stage D. Active only with SPRING_PROFILES_ACTIVE=datastore-tls.
+# PostgreSQL is configured in the JDBC URL (sslmode=verify-full plus sslrootcert) and checked by
+# DatastoreTlsGuard. Redis is switched to TLS here and trusts only the CA in AETHERIS_DATASTORE_CA
+# (a PEM file). The value is required: no default, so a half-configured profile fails at startup.
+spring:
+  data:
+    redis:
+      ssl:
+        enabled: true
+        bundle: datastore-ca
+  ssl:
+    bundle:
+      pem:
+        datastore-ca:
+          truststore:
+            certificate: file:${AETHERIS_DATASTORE_CA}

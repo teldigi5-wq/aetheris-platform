@@ -12,3 +12,7 @@ coverage/
 observability/logs/
 # Locally generated Kubernetes Redis credential, never commit.
 deploy/helm/aetheris/values-local-private.yaml
+
+# Python bytecode, never commit.
+__pycache__/
+*.pyc
